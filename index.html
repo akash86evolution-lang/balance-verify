@@ -361,6 +361,9 @@
       <p style="font-size: 11.5px; color: #64748B; margin-bottom: 10px;">
         Details above are locked by Aaradhya Mobile Gallery. Please upload the mandatory items below — <strong>Aadhaar is masked on your phone BEFORE upload</strong> (first 8 digits hidden). PAN & GST accept PDF or Photo.
       </p>
+      <div style="background:#EFF6FF;border:1px solid #BFDBFE;border-radius:10px;padding:9px 11px;margin-bottom:10px;font-size:11px;color:#1E40AF;line-height:1.45;">
+        📍 <strong>Mandatory Geo-Tag & Device Verification:</strong> Shop Photo aur Owner Live Photo ke liye <strong>GPS Location allow karna zaruri hai</strong>. Verification audit ke liye aapki GPS location, IST date-time, IP aur device details record ki jayengi. (Shop/Owner photo par stamp lagega; PAN/GST/Aadhaar bilkul saaf rahenge.)
+      </div>
       <div id="kycChecklistItems" style="display: flex; flex-direction: column; gap: 10px;"></div>
       <label class="checkbox-wrap" style="margin-top: 14px;">
         <input type="checkbox" id="kycConsentCheckbox" onchange="validateKycSubmit()">
@@ -982,18 +985,23 @@
       const badgeColor = done ? '#DCFCE7;color:#15803D;border:1px solid #86EFAC' : (item.required ? '#FEE2E2;color:#B91C1C;border:1px solid #FCA5A5' : '#F1F5F9;color:#475569;border:1px solid #CBD5E1');
       const badgeText = done ? '✅ Uploaded' : (item.required ? 'Required' : 'Optional');
       const maskNote = item.must_mask ? '<div style="font-size:10px;color:#B45309;font-weight:700;margin-top:2px;">🔒 Auto-opens black-box masker before upload</div>' : '';
+      const geoNote = item.require_geo ? '<div style="font-size:10px;color:#0369A1;font-weight:700;margin-top:2px;">📍 Live GPS Location MANDATORY (auto-stamped on photo)</div>' : '';
+      const savedGeo = (done && attMap[item.doc_key].geo_lat != null && attMap[item.doc_key].geo_lng != null)
+        ? ` • 📍 ${Number(attMap[item.doc_key].geo_lat).toFixed(4)}, ${Number(attMap[item.doc_key].geo_lng).toFixed(4)}${attMap[item.doc_key].geo_accuracy_m ? ` (±${Math.round(Number(attMap[item.doc_key].geo_accuracy_m))}m)` : ''}`
+        : '';
       return `
         <div style="background:#FFFFFF;border:1px solid ${done ? '#86EFAC' : '#E2E8F0'};border-radius:10px;padding:10px 12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
             <div style="flex:1;min-width:180px;">
               <div style="font-size:12px;font-weight:700;color:#0F172A;">${done ? '☑️' : '☐'} ${item.label}</div>
               ${maskNote}
+              ${geoNote}
             </div>
             <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:12px;background:${badgeColor};">${badgeText}</span>
           </div>
           <div style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <input type="file" accept="${acceptAttr}" ${captureAttr} style="font-size:11px;max-width:100%;" onchange="handleKycFileSelected(this, '${item.doc_key}')">
-            ${done ? `<span style="font-size:10px;color:#15803D;font-weight:600;">Saved (${Math.round((attMap[item.doc_key].file_size || 0)/1024)} KB)</span>` : ''}
+            ${done ? `<span style="font-size:10px;color:#15803D;font-weight:600;">Saved (${Math.round((attMap[item.doc_key].file_size || 0)/1024)} KB)${savedGeo}</span>` : ''}
           </div>
         </div>
       `;
@@ -1011,7 +1019,97 @@
     document.getElementById('btnSubmitKycDocs').disabled = !(allReqDone && consentOk);
   }
 
-  function compressImageFileToDataUrl(file, maxDim = 1280, quality = 0.82) {
+  function collectDeviceInfo() {
+    return {
+      userAgent: navigator.userAgent || '',
+      platform: navigator.platform || '',
+      language: navigator.language || '',
+      screen: `${window.screen?.width || 0}x${window.screen?.height || 0}`,
+      timezone: (Intl.DateTimeFormat().resolvedOptions().timeZone) || 'Asia/Kolkata'
+    };
+  }
+
+  async function reverseGeocodeBestEffort(lat, lng) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 3500);
+      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=16`, {
+        signal: ctrl.signal,
+        headers: { 'Accept': 'application/json' }
+      });
+      clearTimeout(timer);
+      if (!r.ok) return '';
+      const j = await r.json();
+      const a = j.address || {};
+      const parts = [a.suburb || a.neighbourhood || a.road, a.city || a.town || a.village || a.county, a.state, a.postcode].filter(Boolean);
+      return parts.join(', ').slice(0, 140) || String(j.display_name || '').slice(0, 140);
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function captureGpsLocation(mandatory) {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        if (mandatory) reject(new Error('GPS Geolocation is not supported on this device/browser.'));
+        else resolve(null);
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const accuracy = pos.coords.accuracy;
+          const address = await reverseGeocodeBestEffort(lat, lng);
+          resolve({
+            lat,
+            lng,
+            accuracy,
+            address,
+            capturedAt: new Date().toISOString()
+          });
+        },
+        (err) => {
+          if (!mandatory) { resolve(null); return; }
+          let msg = 'GPS Location permission is MANDATORY for Shop Photo and Owner Photo.';
+          if (err && err.code === 1) msg += '\nPlease enable Location permission in your browser settings and try again.';
+          else if (err && err.code === 2) msg += '\nTurn ON device GPS/Location service and try again.';
+          else if (err && err.code === 3) msg += '\nGPS timed out. Move to an open area with signal and try again.';
+          reject(new Error(msg));
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      );
+    });
+  }
+
+  function stampGeoWatermarkOnCanvas(canvas, geo, docLabel) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const barH = Math.max(58, Math.round(h * 0.11));
+    const fs1 = Math.max(12, Math.round(barH * 0.24));
+    const fs2 = Math.max(10, Math.round(barH * 0.20));
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.80)';
+    ctx.fillRect(0, h - barH, w, barH);
+    ctx.fillStyle = '#F59E0B';
+    ctx.fillRect(0, h - barH, w, 3);
+
+    const ist = new Date(geo.capturedAt || Date.now()).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+    const line1 = `GPS: ${Number(geo.lat).toFixed(6)}, ${Number(geo.lng).toFixed(6)}${geo.accuracy ? ` (+/-${Math.round(geo.accuracy)}m)` : ''}  |  ${ist} IST`;
+    const addrText = geo.address ? `${geo.address}  |  ` : '';
+    const line2 = `${addrText}Ref: ${String(token || '').slice(0, 8).toUpperCase()}  |  ${docLabel}`;
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `bold ${fs1}px sans-serif`;
+    ctx.fillText(line1, 12, h - barH + Math.round(barH * 0.42), w - 24);
+
+    ctx.fillStyle = '#E2E8F0';
+    ctx.font = `${fs2}px sans-serif`;
+    ctx.fillText(line2, 12, h - barH + Math.round(barH * 0.78), w - 24);
+  }
+
+  function compressImageFileToDataUrl(file, maxDim = 1280, quality = 0.82, geoStamp = null, docLabel = '') {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = reject;
@@ -1030,6 +1128,9 @@
           ctx.fillStyle = '#FFFFFF';
           ctx.fillRect(0, 0, w, h);
           ctx.drawImage(img, 0, 0, w, h);
+          if (geoStamp) {
+            stampGeoWatermarkOnCanvas(c, geoStamp, docLabel || 'GEO-VERIFIED');
+          }
           resolve({ dataUrl: c.toDataURL('image/jpeg', quality), img });
         };
         img.src = reader.result;
@@ -1053,11 +1154,27 @@
     const item = (window.currentChecklist || []).find(c => c.doc_key === docKey);
     if (!item) return;
 
+    const isGeoMandatory = Boolean(item.require_geo || docKey === 'shop_photo' || docKey === 'owner_photo');
+    let geoData = null;
+    if (isGeoMandatory) {
+      showToast('Capturing mandatory GPS location...');
+      try {
+        geoData = await captureGpsLocation(true);
+      } catch (geoErr) {
+        alert(geoErr.message || 'Location permission is required for this photo.');
+        input.value = '';
+        return;
+      }
+    } else {
+      // Best-effort silent geo capture for audit log (never blocks & never watermarks official docs!)
+      geoData = await captureGpsLocation(false);
+    }
+
     const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
     if (item.must_mask && !isPdf) {
       // Open client-side black-box masker modal BEFORE uploading!
       const { img } = await compressImageFileToDataUrl(file, 1280, 0.9);
-      openMaskModal(item, img);
+      openMaskModal(item, img, geoData);
       return;
     }
 
@@ -1065,23 +1182,26 @@
       const ok = confirm('You selected a PDF for Aadhaar. Please confirm it is ALREADY an official UIDAI Masked Aadhaar (first 8 digits hidden). Press OK to upload.');
       if (!ok) { input.value = ''; return; }
       const b64 = await fileToDataUrl(file);
-      await uploadKycAttachment(item, file.name, 'application/pdf', b64, true);
+      await uploadKycAttachment(item, file.name, 'application/pdf', b64, true, geoData);
       return;
     }
 
     if (isPdf) {
       if (file.size > 5 * 1024 * 1024) { alert('PDF must be under 5 MB.'); input.value = ''; return; }
       const b64 = await fileToDataUrl(file);
-      await uploadKycAttachment(item, file.name, 'application/pdf', b64, false);
+      await uploadKycAttachment(item, file.name, 'application/pdf', b64, false, geoData);
     } else {
-      const { dataUrl } = await compressImageFileToDataUrl(file, 1280, 0.82);
-      await uploadKycAttachment(item, file.name.replace(/\.[^.]+$/, '.jpg'), 'image/jpeg', dataUrl, false);
+      const stampGeo = isGeoMandatory ? geoData : null;
+      const { dataUrl } = await compressImageFileToDataUrl(file, 1280, 0.82, stampGeo, item.label);
+      await uploadKycAttachment(item, file.name.replace(/\.[^.]+$/, '.jpg'), 'image/jpeg', dataUrl, false, geoData);
     }
   }
 
-  function openMaskModal(item, img) {
+  let maskGeoData = null;
+  function openMaskModal(item, img, geoData = null) {
     maskTargetItem = item;
     maskOrigImage = img;
+    maskGeoData = geoData;
     const modal = document.getElementById('aadhaarMaskModal');
     const canvas = document.getElementById('maskCanvas');
     canvas.width = img.width;
@@ -1126,13 +1246,14 @@
     const canvas = document.getElementById('maskCanvas');
     const dataUrl = canvas.toDataURL('image/jpeg', 0.84);
     const item = maskTargetItem;
+    const geo = maskGeoData;
     closeMaskModal();
     if (item) {
-      await uploadKycAttachment(item, `${item.doc_key}.jpg`, 'image/jpeg', dataUrl, true);
+      await uploadKycAttachment(item, `${item.doc_key}.jpg`, 'image/jpeg', dataUrl, true, geo);
     }
   }
 
-  async function uploadKycAttachment(item, fileName, mimeType, base64Data, isMasked) {
+  async function uploadKycAttachment(item, fileName, mimeType, base64Data, isMasked, geoData = null) {
     showToast(`Uploading ${item.label}...`);
     try {
       const res = await fetch(VERIFY_API_URL, {
@@ -1146,7 +1267,9 @@
           fileName,
           mimeType,
           base64Data,
-          isMasked
+          isMasked,
+          geo: geoData,
+          deviceInfo: collectDeviceInfo()
         })
       });
       const data = await res.json();
@@ -1155,9 +1278,18 @@
         return;
       }
       window.currentAttachments = (window.currentAttachments || []).filter(a => a.doc_key !== item.doc_key);
-      window.currentAttachments.push({ doc_key: item.doc_key, label: item.label, file_size: data.fileSize, is_masked: isMasked });
+      window.currentAttachments.push({
+        doc_key: item.doc_key,
+        label: item.label,
+        file_size: data.fileSize,
+        is_masked: isMasked,
+        geo_lat: data.geoLat,
+        geo_lng: data.geoLng,
+        geo_accuracy_m: data.geoAccuracyM,
+        geo_address: data.geoAddress
+      });
       renderKycChecklist();
-      showToast(`${item.label} uploaded!`);
+      showToast(data.geoLat != null ? `${item.label} uploaded with GPS geo-tag!` : `${item.label} uploaded!`);
     } catch (e) {
       alert('Upload error: ' + e.message);
     }
@@ -1168,10 +1300,17 @@
     btn.disabled = true;
     btn.innerText = '⏳ Generating KYC PDF & Launching Aadhaar eSign...';
     try {
+      const geoData = await captureGpsLocation(false);
       const res = await fetch(VERIFY_API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'submit_dealer_kyc_docs', token, consentAccepted: true })
+        body: JSON.stringify({
+          action: 'submit_dealer_kyc_docs',
+          token,
+          consentAccepted: true,
+          geo: geoData,
+          deviceInfo: collectDeviceInfo()
+        })
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
