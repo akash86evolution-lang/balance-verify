@@ -357,9 +357,30 @@
 
     <!-- KYC Attachment Checklist Section (shown when status == AWAITING_DOCS) -->
     <div id="kycUploadSection" style="display: none; margin-top: 14px; background: #F8FAFC; border: 1.5px solid #CBD5E1; border-radius: 14px; padding: 16px;">
-      <h3 style="font-family:'Outfit'; font-size: 15.5px; font-weight: 800; color: #0F172A; margin-bottom: 4px;">📎 Upload Required KYC Documents & Photos</h3>
+      <!-- STEP 1: Smart Hybrid Missing Fields (Locked Pre-Filled + Editable Blank Fields) -->
+      <div id="hybridMissingFieldsCard" style="background:#FFFFFF;border:1.5px solid #E2E8F0;border-radius:12px;padding:13px;margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <h3 style="font-family:'Outfit'; font-size: 14.5px; font-weight: 800; color: #0F172A; margin:0;">📝 Step 1: Complete Blank KYC Details</h3>
+          <span id="hybridFieldsBadge" style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:12px;background:#DBEAFE;color:#1D4ED8;">Checking...</span>
+        </div>
+        <p style="font-size: 11px; color: #64748B; margin: 4px 0 8px;">
+          Pre-filled details are <strong>🔒 locked</strong> by Aaradhya Mobile Gallery. Please fill only the <strong>blank fields</strong> below (e.g. Father Name, DOB, Home Address, PAN, Aadhaar Last 4).
+        </p>
+        <div id="hybridLockedSummary" style="display:none;background:#F1F5F9;border:1px solid #CBD5E1;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:10.8px;color:#334155;line-height:1.55;"></div>
+        <div id="hybridBlankInputs" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:9px;"></div>
+        <div id="hybridCorrectionWrap" style="margin-top:9px;">
+          <label style="display:block;font-size:10px;font-weight:700;color:#475569;text-transform:uppercase;margin-bottom:3px;">Correction Note (Optional — if any locked detail is wrong)</label>
+          <input type="text" id="hybridCorrectionNote" placeholder="e.g. GSTIN spelling / mobile update request" style="width:100%;padding:8px 10px;border:1px solid #CBD5E1;border-radius:8px;font-size:12px;">
+        </div>
+        <button id="btnSaveHybridFields" type="button" class="btn btn-primary" style="margin-top:10px;padding:10px 14px;font-size:12.5px;" onclick="saveHybridMissingFields()">
+          ✅ Save Blank Details & Continue to Upload ↓
+        </button>
+      </div>
+
+      <!-- STEP 2: Document & Photo Checklist -->
+      <h3 id="kycStep2Heading" style="font-family:'Outfit'; font-size: 15.5px; font-weight: 800; color: #0F172A; margin-bottom: 4px;">📎 Step 2: Upload Required KYC Documents & Photos</h3>
       <p style="font-size: 11.5px; color: #64748B; margin-bottom: 10px;">
-        Details above are locked by Aaradhya Mobile Gallery. Please upload the mandatory items below — <strong>Aadhaar is masked on your phone BEFORE upload</strong> (first 8 digits hidden). PAN & GST accept PDF or Photo.
+        Please upload the mandatory items below — <strong>Aadhaar is masked on your phone BEFORE upload</strong> (first 8 digits hidden). PAN & GST accept PDF or Photo.
       </p>
       <div style="background:#EFF6FF;border:1px solid #BFDBFE;border-radius:10px;padding:9px 11px;margin-bottom:10px;font-size:11px;color:#1E40AF;line-height:1.45;">
         📍 <strong>Mandatory Geo-Tag & Device Verification:</strong> Shop Photo aur Owner Live Photo ke liye <strong>GPS Location allow karna zaruri hai</strong>. Verification audit ke liye aapki GPS location, IST date-time, IP aur device details record ki jayengi. (Shop/Owner photo par stamp lagega; PAN/GST/Aadhaar bilkul saaf rahenge.)
@@ -971,8 +992,201 @@
   let maskDrawing = false;
   let maskStart = { x: 0, y: 0 };
 
+  // Fallback canonical KYC schema (ensures all Dealer KYC fields work even before SQL sync migration)
+  const FALLBACK_KYC_SCHEMA = [
+    { key: 'dealer_code', label: 'Dealer Code', type: 'text', required: false },
+    { key: 'vivo_dms_code', label: 'VIVO DMS Code', type: 'text', required: false },
+    { key: 'dealer_type', label: 'Type (New / Existing)', type: 'select', required: true, placeholder: 'Existing dealer (re-KYC) / New dealer' },
+    { key: 'legal_name', label: 'Legal Name (as per PAN)', type: 'text', required: true },
+    { key: 'constitution', label: 'Constitution', type: 'select', required: true, placeholder: 'Proprietorship / Partnership / LLP / Company / HUF' },
+    { key: 'shop_address', label: 'Shop Address with PIN', type: 'textarea', required: true },
+    { key: 'business_pan', label: 'Business PAN', type: 'text', required: false },
+    { key: 'gumasta_no', label: 'Gumasta / Shop Act No.', type: 'text', required: false },
+    { key: 'p1_name', label: 'Person 1 Full Name (as per Aadhaar)', type: 'text', required: true },
+    { key: 'p1_father_name', label: 'Person 1 Father / Husband Name', type: 'text', required: true },
+    { key: 'p1_dob', label: 'Person 1 Date of Birth', type: 'text', required: true, placeholder: 'DD-MM-YYYY' },
+    { key: 'p1_designation', label: 'Person 1 Designation', type: 'text', required: true },
+    { key: 'p1_pan', label: 'Person 1 PAN (Unmasked)', type: 'text', required: true },
+    { key: 'p1_aadhaar_last4', label: 'Person 1 Aadhaar (Last 4 digits ONLY)', type: 'text', required: true, placeholder: '4321' },
+    { key: 'p1_home_address', label: 'Person 1 Home Address', type: 'textarea', required: true },
+    { key: 'p1_sms_mobile', label: 'Person 1 SMS / OTP Mobile', type: 'tel', required: true },
+    { key: 'p1_whatsapp', label: 'Person 1 WhatsApp Number', type: 'tel', required: true },
+    { key: 'p1_email', label: 'Person 1 Email ID', type: 'email', required: false },
+    { key: 'p1_aadhaar_mobile_last4', label: 'Person 1 Aadhaar-Linked Mobile (Last 4)', type: 'text', required: false, placeholder: '3210' },
+    { key: 'p2_name', label: 'Person 2 Full Name (Partnership)', type: 'text', required: false },
+    { key: 'p2_father_name', label: 'Person 2 Father / Husband Name', type: 'text', required: false },
+    { key: 'p2_dob', label: 'Person 2 Date of Birth', type: 'text', required: false, placeholder: 'DD-MM-YYYY' },
+    { key: 'p2_designation', label: 'Person 2 Designation', type: 'text', required: false },
+    { key: 'p2_pan', label: 'Person 2 PAN (Unmasked)', type: 'text', required: false },
+    { key: 'p2_aadhaar_last4', label: 'Person 2 Aadhaar (Last 4 digits ONLY)', type: 'text', required: false, placeholder: '8765' },
+    { key: 'p2_home_address', label: 'Person 2 Home Address', type: 'textarea', required: false },
+    { key: 'p2_sms_mobile', label: 'Person 2 SMS Mobile', type: 'tel', required: false },
+    { key: 'p2_whatsapp', label: 'Person 2 WhatsApp Number', type: 'tel', required: false },
+    { key: 'p2_email', label: 'Person 2 Email ID', type: 'email', required: false },
+    { key: 'p2_aadhaar_mobile_last4', label: 'Person 2 Aadhaar-Linked Mobile (Last 4)', type: 'text', required: false, placeholder: '0000' }
+  ];
+
+  let activeBlankFields = [];
+
+  function getActiveHybridSchema() {
+    const tplKey = currentRecord?.template_key || '';
+    const tplSchema = Array.isArray(currentTemplate?.field_schema) ? currentTemplate.field_schema : [];
+    const base = (tplKey === 'ONBOARDING_MANDATE' && tplSchema.length < 15) ? FALLBACK_KYC_SCHEMA : (tplSchema.length > 0 ? tplSchema : FALLBACK_KYC_SCHEMA);
+    const p = currentRecord?.payload_json || {};
+    const isPartner = /partner|llp/i.test(String(p.constitution || ''));
+    const hasP2 = isPartner || Boolean(String(p.p2_name || '').trim());
+    const gumastaReq = p.gumasta_required === true || String(p.gumasta_required || '').toUpperCase() === 'YES';
+
+    return base
+      .filter(f => f.key !== 'gumasta_required' && f.key !== 'owner_name' && f.key !== 'owner_role' && f.key !== 'authorized_mobile')
+      .filter(f => !String(f.key).startsWith('p2_') || hasP2)
+      .map(f => {
+        let req = Boolean(f.required);
+        if (f.key === 'gumasta_no') req = gumastaReq;
+        if (isPartner && ['p2_name', 'p2_pan', 'p2_aadhaar_last4', 'p2_home_address', 'p2_father_name', 'p2_dob'].includes(f.key)) req = true;
+        return { ...f, required: req };
+      });
+  }
+
+  function renderHybridMissingFields() {
+    const card = document.getElementById('hybridMissingFieldsCard');
+    if (!card) return;
+    const p = currentRecord?.payload_json || {};
+    const schema = getActiveHybridSchema();
+    const locked = [];
+    const blanks = [];
+
+    for (const f of schema) {
+      const val = p[f.key];
+      const isEmpty = val === undefined || val === null || String(val).trim() === '';
+      if (isEmpty) blanks.push(f);
+      else locked.push({ label: f.label || f.key, value: String(val) });
+    }
+    // Also expose blank party_gstin if missing/Unregistered
+    const curGstin = String(currentRecord?.party_gstin || '').trim();
+    const needGstin = !curGstin || curGstin.toLowerCase() === 'unregistered';
+
+    activeBlankFields = blanks;
+
+    const lockedEl = document.getElementById('hybridLockedSummary');
+    if (locked.length > 0) {
+      lockedEl.style.display = 'block';
+      lockedEl.innerHTML = '<strong>🔒 Locked by Admin:</strong> ' + locked.map(l => `<span style="display:inline-block;background:#FFFFFF;border:1px solid #CBD5E1;border-radius:6px;padding:1px 6px;margin:2px 3px 2px 0;"><b>${l.label}:</b> ${l.value}</span>`).join('');
+    } else {
+      lockedEl.style.display = 'none';
+    }
+
+    const inputsEl = document.getElementById('hybridBlankInputs');
+    const badgeEl = document.getElementById('hybridFieldsBadge');
+    const saveBtn = document.getElementById('btnSaveHybridFields');
+
+    if (blanks.length === 0 && !needGstin) {
+      badgeEl.style.background = '#DCFCE7'; badgeEl.style.color = '#15803D';
+      badgeEl.innerText = '✔ Complete';
+      inputsEl.innerHTML = '<div style="grid-column:1/-1;background:#F0FDF4;border:1px solid #86EFAC;border-radius:8px;padding:8px 10px;font-size:11.5px;color:#166534;font-weight:600;">✔ Saari details Admin ne bhar di hain. Seedha neeche Step 2 me documents upload karein!</div>';
+      saveBtn.innerText = 'Save Note (Optional)';
+      saveBtn.style.background = '#475569';
+      return;
+    }
+
+    badgeEl.style.background = '#FEF3C7'; badgeEl.style.color = '#92400E';
+    badgeEl.innerText = `${blanks.length} Blank Field(s)`;
+    saveBtn.innerText = '✅ Save Blank Details & Continue to Upload ↓';
+    saveBtn.style.background = '';
+
+    const parts = [];
+    if (needGstin) {
+      parts.push(`<div style="grid-column:1/-1;"><label style="display:block;font-size:10px;font-weight:700;color:#0F172A;text-transform:uppercase;margin-bottom:3px;">GSTIN (leave blank if Unregistered)</label><input id="hybridGstinInput" type="text" placeholder="e.g. 23ABCDE1234F1Z5" style="width:100%;padding:8px 10px;border:1.5px solid #CBD5E1;border-radius:8px;font-size:12px;"></div>`);
+    }
+    for (const f of blanks) {
+      const k = f.key;
+      const isWide = f.type === 'textarea' || k.includes('address');
+      const star = f.required ? ' <span style="color:#DC2626;">*</span>' : '';
+      const ph = String(f.placeholder || '').replace(/"/g, '&quot;');
+      const maxLen = k.includes('aadhaar_last4') || k.includes('aadhaar_mobile_last4') ? 'maxlength="4" inputmode="numeric"' : '';
+      let control = '';
+      if (f.type === 'textarea') {
+        control = `<textarea data-hybrid-key="${k}" rows="2" placeholder="${ph}" style="width:100%;padding:8px 10px;border:1.5px solid #CBD5E1;border-radius:8px;font-size:12px;"></textarea>`;
+      } else if (f.type === 'select') {
+        const opts = String(f.placeholder || '').split(/\s*[/,]\s*/).filter(Boolean);
+        control = `<select data-hybrid-key="${k}" style="width:100%;padding:8px 10px;border:1.5px solid #CBD5E1;border-radius:8px;font-size:12px;"><option value="">-- Select --</option>${opts.map(o => `<option value="${o}">${o}</option>`).join('')}</select>`;
+      } else {
+        const iType = ['tel', 'email', 'number', 'date'].includes(f.type) ? f.type : 'text';
+        control = `<input type="${iType}" data-hybrid-key="${k}" ${maxLen} placeholder="${ph}" style="width:100%;padding:8px 10px;border:1.5px solid #CBD5E1;border-radius:8px;font-size:12px;">`;
+      }
+      parts.push(`<div style="${isWide ? 'grid-column:1/-1;' : ''}"><label style="display:block;font-size:10px;font-weight:700;color:#0F172A;text-transform:uppercase;margin-bottom:3px;">${f.label || k}${star}</label>${control}</div>`);
+    }
+    inputsEl.innerHTML = parts.join('');
+    if (currentRecord?.metadata?.correction_note) {
+      document.getElementById('hybridCorrectionNote').value = currentRecord.metadata.correction_note;
+    }
+  }
+
+  async function saveHybridMissingFields() {
+    const inputs = document.querySelectorAll('[data-hybrid-key]');
+    const payload = {};
+    for (const el of inputs) {
+      const k = el.getAttribute('data-hybrid-key');
+      const v = (el.value || '').trim();
+      const meta = activeBlankFields.find(f => f.key === k);
+      if (meta?.required && !v) {
+        alert(`Please fill required field: ${meta.label || k}`);
+        el.focus();
+        return;
+      }
+      if (v) payload[k] = v;
+    }
+    const gstEl = document.getElementById('hybridGstinInput');
+    const partyGstin = gstEl ? gstEl.value.trim() : '';
+    const correctionNote = document.getElementById('hybridCorrectionNote').value.trim();
+
+    const btn = document.getElementById('btnSaveHybridFields');
+    btn.disabled = true;
+    btn.innerText = '⏳ Saving details...';
+    try {
+      const geoData = await captureGpsLocation(false);
+      const res = await fetch(VERIFY_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'save_dealer_missing_fields',
+          token,
+          payload,
+          partyGstin,
+          correctionNote,
+          geo: geoData,
+          deviceInfo: collectDeviceInfo()
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        alert(data.message || 'Could not save details.');
+        btn.disabled = false;
+        btn.innerText = '✅ Save Blank Details & Continue to Upload ↓';
+        return;
+      }
+      currentRecord = {
+        ...currentRecord,
+        payload_json: data.payload || currentRecord.payload_json,
+        party_gstin: data.partyGstin ?? currentRecord.party_gstin,
+        recipient_email: data.recipientEmail ?? currentRecord.recipient_email,
+        metadata: data.metadata || currentRecord.metadata
+      };
+      if (Array.isArray(data.checklist)) window.currentChecklist = data.checklist;
+      renderHybridMissingFields();
+      renderKycChecklist();
+      showToast(data.message || 'Details saved!');
+      document.getElementById('kycStep2Heading')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (e) {
+      alert('Save error: ' + e.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   function renderKycChecklist() {
     const section = document.getElementById('kycUploadSection');
+    renderHybridMissingFields();
     const listEl = document.getElementById('kycChecklistItems');
     const checklist = window.currentChecklist || [];
     const attMap = {};
@@ -1296,6 +1510,12 @@
   }
 
   async function submitKycDocsAndSign() {
+    const missingReq = activeBlankFields.filter(f => f.required);
+    if (missingReq.length > 0) {
+      alert(`Please complete & save Step 1 blank details first: ${missingReq.map(f => f.label || f.key).join(', ')}`);
+      document.getElementById('hybridMissingFieldsCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
     const btn = document.getElementById('btnSubmitKycDocs');
     btn.disabled = true;
     btn.innerText = '⏳ Generating KYC PDF & Launching Aadhaar eSign...';
