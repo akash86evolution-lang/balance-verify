@@ -250,7 +250,7 @@
     <div class="brand-pill">🛡️ Electronic Verification & E-Sign Portal</div>
     <h1 class="brand-title" id="firmName">AARADHYA MOBILE GALLERY</h1>
     <div class="brand-sub">Proprietor: <strong id="firmProprietor">Manoj Kumar Jain @ Manoj Jain</strong></div>
-    <div class="brand-sub" id="firmAddress">Station Road, Mandsaur, Madhya Pradesh - 458001</div>
+    <div class="brand-sub" id="firmAddress">03, Parshvagyan, Jain Colony, Mandsaur, Madhya Pradesh</div>
     <div class="brand-meta">
       <span>GSTIN: <strong id="firmGstin">-</strong></span>
       <span>•</span>
@@ -353,6 +353,44 @@
       </div>
       <div id="dealerDynamicInputs"></div>
       <button id="btnSubmitDealerForm" class="btn btn-primary" onclick="submitDealerForm()">Submit Details & Continue →</button>
+    </div>
+
+    <!-- KYC Attachment Checklist Section (shown when status == AWAITING_DOCS) -->
+    <div id="kycUploadSection" style="display: none; margin-top: 14px; background: #F8FAFC; border: 1.5px solid #CBD5E1; border-radius: 14px; padding: 16px;">
+      <h3 style="font-family:'Outfit'; font-size: 15.5px; font-weight: 800; color: #0F172A; margin-bottom: 4px;">📎 Upload Required KYC Documents & Photos</h3>
+      <p style="font-size: 11.5px; color: #64748B; margin-bottom: 10px;">
+        Details above are locked by Aaradhya Mobile Gallery. Please upload the mandatory items below — <strong>Aadhaar is masked on your phone BEFORE upload</strong> (first 8 digits hidden). PAN & GST accept PDF or Photo.
+      </p>
+      <div id="kycChecklistItems" style="display: flex; flex-direction: column; gap: 10px;"></div>
+      <label class="checkbox-wrap" style="margin-top: 14px;">
+        <input type="checkbox" id="kycConsentCheckbox" onchange="validateKycSubmit()">
+        <span class="checkbox-text">I/We have read, or had explained in Hindi, and confirm all KYC details and uploaded documents are true and authorized.</span>
+      </label>
+      <button id="btnSubmitKycDocs" class="btn btn-esign" disabled onclick="submitKycDocsAndSign()">
+        ✍️ Submit Documents & Proceed to Aadhaar eSign →
+      </button>
+    </div>
+
+    <!-- Aadhaar Masking Modal (Client-Side Canvas — Unmasked Aadhaar Never Leaves Phone!) -->
+    <div id="aadhaarMaskModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.85); z-index:99999; align-items:center; justify-content:center; padding:12px;">
+      <div style="background:#FFFFFF; border-radius:16px; max-width:520px; width:100%; padding:16px; max-height:92vh; overflow-y:auto;">
+        <h3 style="font-family:'Outfit'; font-size:16px; font-weight:800; color:#0F172A;">🔒 Mask First 8 Digits of Aadhaar</h3>
+        <p style="font-size:11.5px; color:#475569; margin:4px 0 8px;">
+          Drag your finger/mouse over the <strong>first 8 digits</strong> of the Aadhaar number to cover them with a black box. Only the <strong>last 4 digits</strong> should stay visible! (Best: upload Masked Aadhaar from myAadhaar.)
+        </p>
+        <div style="border:1.5px solid #CBD5E1; border-radius:10px; overflow:hidden; touch-action:none; background:#F1F5F9;">
+          <canvas id="maskCanvas" style="width:100%; display:block; cursor:crosshair;"></canvas>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <button type="button" class="btn btn-outline" style="margin-top:0; padding:8px;" onclick="resetMaskCanvas()">↺ Reset</button>
+          <button type="button" class="btn btn-outline" style="margin-top:0; padding:8px;" onclick="closeMaskModal()">Cancel</button>
+        </div>
+        <label class="checkbox-wrap" style="margin-top:10px; padding:10px;">
+          <input type="checkbox" id="confirmMaskedCheckbox" onchange="document.getElementById('btnUploadMasked').disabled = !this.checked">
+          <span class="checkbox-text" style="font-size:11px;">I confirm the first 8 Aadhaar digits are completely covered (or this is already an official UIDAI Masked Aadhaar).</span>
+        </label>
+        <button id="btnUploadMasked" class="btn btn-success" disabled onclick="uploadMaskedAadhaar()">✅ Upload Masked Aadhaar</button>
+      </div>
     </div>
 
     <!-- Terms & Clauses -->
@@ -474,6 +512,8 @@
       currentRecord = data.record;
       currentTemplate = data.template || null;
       currentMandate = data.mandate || null;
+      window.currentChecklist = Array.isArray(data.checklist) ? data.checklist : [];
+      window.currentAttachments = Array.isArray(data.attachments) ? data.attachments : [];
       renderDocument(data.source, data.record, data.template, data.mandate, data.firm);
     } catch (e) {
       showError("Connection Error", "Unable to reach the verification server. Please check your internet and try again. (" + e.message + ")");
@@ -586,6 +626,16 @@
 
     if (record.status === "CONFIRMED") {
       setConfirmedState(record, mandate);
+      return;
+    }
+
+    // Dealer KYC Attachment Checklist Mode (Admin pre-filled form -> Dealer uploads photos/masked Aadhaar -> Leegality eSign!)
+    if (isDocReq && record.status === "AWAITING_DOCS") {
+      badge.className = 'badge badge-pending';
+      badge.innerText = '📎 UPLOAD KYC DOCS';
+      document.getElementById('actionArea').style.display = 'none';
+      document.getElementById('esignSection').style.display = 'none';
+      renderKycChecklist();
       return;
     }
 
@@ -906,6 +956,240 @@
   function downloadAuditTrailPdf() {
     if (currentRecord?.audit_trail_pdf_url) {
       window.open(currentRecord.audit_trail_pdf_url, "_blank");
+    }
+  }
+
+  // ============================================================================
+  // Dealer KYC Checklist Uploader + Client-Side Aadhaar Masking Canvas
+  // ============================================================================
+  let maskTargetItem = null;
+  let maskOrigImage = null;
+  let maskCtx = null;
+  let maskDrawing = false;
+  let maskStart = { x: 0, y: 0 };
+
+  function renderKycChecklist() {
+    const section = document.getElementById('kycUploadSection');
+    const listEl = document.getElementById('kycChecklistItems');
+    const checklist = window.currentChecklist || [];
+    const attMap = {};
+    (window.currentAttachments || []).forEach(a => { attMap[a.doc_key] = a; });
+
+    listEl.innerHTML = checklist.map(item => {
+      const done = Boolean(attMap[item.doc_key]);
+      const acceptAttr = item.accept === 'image' ? 'image/*' : 'image/*,application/pdf';
+      const captureAttr = item.camera_hint ? `capture="${item.camera_hint}"` : '';
+      const badgeColor = done ? '#DCFCE7;color:#15803D;border:1px solid #86EFAC' : (item.required ? '#FEE2E2;color:#B91C1C;border:1px solid #FCA5A5' : '#F1F5F9;color:#475569;border:1px solid #CBD5E1');
+      const badgeText = done ? '✅ Uploaded' : (item.required ? 'Required' : 'Optional');
+      const maskNote = item.must_mask ? '<div style="font-size:10px;color:#B45309;font-weight:700;margin-top:2px;">🔒 Auto-opens black-box masker before upload</div>' : '';
+      return `
+        <div style="background:#FFFFFF;border:1px solid ${done ? '#86EFAC' : '#E2E8F0'};border-radius:10px;padding:10px 12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="flex:1;min-width:180px;">
+              <div style="font-size:12px;font-weight:700;color:#0F172A;">${done ? '☑️' : '☐'} ${item.label}</div>
+              ${maskNote}
+            </div>
+            <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:12px;background:${badgeColor};">${badgeText}</span>
+          </div>
+          <div style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <input type="file" accept="${acceptAttr}" ${captureAttr} style="font-size:11px;max-width:100%;" onchange="handleKycFileSelected(this, '${item.doc_key}')">
+            ${done ? `<span style="font-size:10px;color:#15803D;font-weight:600;">Saved (${Math.round((attMap[item.doc_key].file_size || 0)/1024)} KB)</span>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    section.style.display = 'block';
+    validateKycSubmit();
+  }
+
+  function validateKycSubmit() {
+    const checklist = window.currentChecklist || [];
+    const uploadedKeys = new Set((window.currentAttachments || []).map(a => a.doc_key));
+    const allReqDone = checklist.filter(c => c.required).every(c => uploadedKeys.has(c.doc_key));
+    const consentOk = document.getElementById('kycConsentCheckbox').checked;
+    document.getElementById('btnSubmitKycDocs').disabled = !(allReqDone && consentOk);
+  }
+
+  function compressImageFileToDataUrl(file, maxDim = 1280, quality = 0.82) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve({ dataUrl: c.toDataURL('image/jpeg', quality), img });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function fileToDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = reject;
+      r.readAsDataURL(file);
+    });
+  }
+
+  async function handleKycFileSelected(input, docKey) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const item = (window.currentChecklist || []).find(c => c.doc_key === docKey);
+    if (!item) return;
+
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (item.must_mask && !isPdf) {
+      // Open client-side black-box masker modal BEFORE uploading!
+      const { img } = await compressImageFileToDataUrl(file, 1280, 0.9);
+      openMaskModal(item, img);
+      return;
+    }
+
+    if (item.must_mask && isPdf) {
+      const ok = confirm('You selected a PDF for Aadhaar. Please confirm it is ALREADY an official UIDAI Masked Aadhaar (first 8 digits hidden). Press OK to upload.');
+      if (!ok) { input.value = ''; return; }
+      const b64 = await fileToDataUrl(file);
+      await uploadKycAttachment(item, file.name, 'application/pdf', b64, true);
+      return;
+    }
+
+    if (isPdf) {
+      if (file.size > 5 * 1024 * 1024) { alert('PDF must be under 5 MB.'); input.value = ''; return; }
+      const b64 = await fileToDataUrl(file);
+      await uploadKycAttachment(item, file.name, 'application/pdf', b64, false);
+    } else {
+      const { dataUrl } = await compressImageFileToDataUrl(file, 1280, 0.82);
+      await uploadKycAttachment(item, file.name.replace(/\.[^.]+$/, '.jpg'), 'image/jpeg', dataUrl, false);
+    }
+  }
+
+  function openMaskModal(item, img) {
+    maskTargetItem = item;
+    maskOrigImage = img;
+    const modal = document.getElementById('aadhaarMaskModal');
+    const canvas = document.getElementById('maskCanvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    maskCtx = canvas.getContext('2d');
+    maskCtx.drawImage(img, 0, 0);
+    document.getElementById('confirmMaskedCheckbox').checked = false;
+    document.getElementById('btnUploadMasked').disabled = true;
+    modal.style.display = 'flex';
+
+    const getPos = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) * (canvas.width / rect.width),
+        y: (clientY - rect.top) * (canvas.height / rect.height)
+      };
+    };
+
+    const startDraw = (e) => { e.preventDefault(); maskDrawing = true; maskStart = getPos(e); };
+    const moveDraw = (e) => {
+      if (!maskDrawing) return;
+      e.preventDefault();
+      const p = getPos(e);
+      maskCtx.fillStyle = '#000000';
+      maskCtx.fillRect(Math.min(maskStart.x, p.x), Math.min(maskStart.y, p.y), Math.abs(p.x - maskStart.x), Math.abs(p.y - maskStart.y));
+    };
+    const endDraw = () => { maskDrawing = false; };
+
+    canvas.onmousedown = startDraw; canvas.onmousemove = moveDraw; canvas.onmouseup = endDraw; canvas.onmouseleave = endDraw;
+    canvas.ontouchstart = startDraw; canvas.ontouchmove = moveDraw; canvas.ontouchend = endDraw;
+  }
+
+  function resetMaskCanvas() {
+    if (maskCtx && maskOrigImage) maskCtx.drawImage(maskOrigImage, 0, 0);
+  }
+  function closeMaskModal() {
+    document.getElementById('aadhaarMaskModal').style.display = 'none';
+  }
+  async function uploadMaskedAadhaar() {
+    const canvas = document.getElementById('maskCanvas');
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.84);
+    const item = maskTargetItem;
+    closeMaskModal();
+    if (item) {
+      await uploadKycAttachment(item, `${item.doc_key}.jpg`, 'image/jpeg', dataUrl, true);
+    }
+  }
+
+  async function uploadKycAttachment(item, fileName, mimeType, base64Data, isMasked) {
+    showToast(`Uploading ${item.label}...`);
+    try {
+      const res = await fetch(VERIFY_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'upload_attachment',
+          token,
+          docKey: item.doc_key,
+          label: item.label,
+          fileName,
+          mimeType,
+          base64Data,
+          isMasked
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        alert(data.message || 'Upload failed.');
+        return;
+      }
+      window.currentAttachments = (window.currentAttachments || []).filter(a => a.doc_key !== item.doc_key);
+      window.currentAttachments.push({ doc_key: item.doc_key, label: item.label, file_size: data.fileSize, is_masked: isMasked });
+      renderKycChecklist();
+      showToast(`${item.label} uploaded!`);
+    } catch (e) {
+      alert('Upload error: ' + e.message);
+    }
+  }
+
+  async function submitKycDocsAndSign() {
+    const btn = document.getElementById('btnSubmitKycDocs');
+    btn.disabled = true;
+    btn.innerText = '⏳ Generating KYC PDF & Launching Aadhaar eSign...';
+    try {
+      const res = await fetch(VERIFY_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'submit_dealer_kyc_docs', token, consentAccepted: true })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        alert(data.message || 'Could not launch Aadhaar eSign.');
+        btn.disabled = false;
+        btn.innerText = '✍️ Submit Documents & Proceed to Aadhaar eSign →';
+        return;
+      }
+      if (data.signUrl) {
+        showToast('Opening Leegality Aadhaar eSign...');
+        window.location.href = data.signUrl;
+      } else {
+        alert('Documents saved and eSign sent! Check your WhatsApp.');
+      }
+    } catch (e) {
+      alert('Submission error: ' + e.message);
+      btn.disabled = false;
+      btn.innerText = '✍️ Submit Documents & Proceed to Aadhaar eSign →';
     }
   }
 
