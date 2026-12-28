@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Balance Confirmation & Digital NOC | Aaradhya Mobile Gallery</title>
+  <title>Digital Document & NOC Verification Portal | Aaradhya Mobile Gallery</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -12,7 +12,6 @@
       --primary: #0F172A;
       --primary-hover: #1E293B;
       --accent: #D97706;
-      --accent-gold: #F59E0B;
       --success: #16A34A;
       --success-hover: #15803D;
       --danger: #DC2626;
@@ -25,36 +24,26 @@
       --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
 
     body {
       background: linear-gradient(180deg, #F1F5F9 0%, #F8FAFC 100%);
       color: var(--text-main);
       line-height: 1.5;
-      padding: 16px 12px 40px;
+      padding: 16px 12px 44px;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
     }
 
-    .container {
-      width: 100%;
-      max-width: 620px;
-    }
+    .container { width: 100%; max-width: 640px; }
 
-    /* Brand Header */
     .brand-header {
       background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
       color: #FFFFFF;
       border-radius: var(--radius);
-      padding: 24px 20px 20px;
+      padding: 22px 18px 18px;
       text-align: center;
       box-shadow: var(--shadow);
       border: 1px solid rgba(217, 119, 6, 0.25);
@@ -76,7 +65,7 @@
       font-size: 10.5px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.8px;
+      letter-spacing: 0.7px;
       color: #FCD34D;
       background: rgba(245, 158, 11, 0.15);
       border: 1px solid rgba(245, 158, 11, 0.3);
@@ -85,541 +74,230 @@
       margin-bottom: 10px;
     }
 
-    .brand-title {
-      font-family: 'Outfit', sans-serif;
-      font-size: 22px;
-      font-weight: 800;
-      letter-spacing: -0.3px;
-      color: #F8FAFC;
-    }
-
-    .brand-sub {
-      font-size: 12px;
-      color: #CBD5E1;
-      margin-top: 4px;
-    }
-
+    .brand-title { font-family: 'Outfit', sans-serif; font-size: 21px; font-weight: 800; color: #F8FAFC; }
+    .brand-sub { font-size: 12px; color: #CBD5E1; margin-top: 3px; }
     .brand-meta {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-      justify-content: center;
-      margin-top: 12px;
-      font-size: 11px;
-      color: #94A3B8;
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-      padding-top: 10px;
+      display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+      margin-top: 10px; font-size: 10.5px; color: #94A3B8;
+      border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 9px;
     }
+    .brand-meta strong { color: #F1F5F9; }
 
-    .brand-meta span strong {
-      color: #F1F5F9;
-    }
-
-    /* Main Card */
     .card {
       background: var(--card-bg);
       border-radius: var(--radius);
-      padding: 22px 20px;
-      margin-top: 16px;
+      padding: 20px 18px;
+      margin-top: 14px;
       border: 1px solid var(--border);
       box-shadow: var(--shadow);
-      position: relative;
     }
 
     .card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+      gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
     }
 
-    .doc-ref {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text-muted);
-      letter-spacing: 0.3px;
-    }
+    .doc-ref { font-size: 11px; font-weight: 700; color: var(--text-muted); }
 
     .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 12px;
-      border-radius: 20px;
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 12px; border-radius: 20px;
+      font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+    }
+    .badge-pending { background: #FEF3C7; color: #B45309; border: 1px solid #FCD34D; }
+    .badge-confirmed { background: #DCFCE7; color: #15803D; border: 1px solid #86EFAC; }
+    .badge-voided { background: #FEE2E2; color: #B91C1C; border: 1px solid #FCA5A5; }
+    .badge-esign { background: #E0E7FF; color: #3730A3; border: 1px solid #A5B4FC; }
+
+    .doc-title { font-family: 'Outfit', sans-serif; font-size: 17px; font-weight: 800; color: var(--primary); margin-top: 12px; text-transform: uppercase; }
+    .doc-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    .mandate-banner {
+      background: #ECFDF5;
+      border: 1px solid #6EE7B7;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 12px;
+      font-size: 11.5px;
+      color: #065F46;
+      font-weight: 600;
     }
 
-    .badge-pending {
-      background: #FEF3C7;
-      color: #B45309;
-      border: 1px solid #FCD34D;
-    }
-
-    .badge-confirmed {
-      background: #DCFCE7;
-      color: #15803D;
-      border: 1px solid #86EFAC;
-    }
-
-    .doc-title {
-      font-family: 'Outfit', sans-serif;
-      font-size: 17px;
-      font-weight: 800;
-      color: var(--primary);
-      margin-top: 14px;
-      text-transform: uppercase;
-      letter-spacing: -0.2px;
-    }
-
-    .doc-subtitle {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    /* Balance Hero Box */
     .balance-box {
       background: linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 100%);
       border: 2px dashed #0284C7;
       border-radius: 14px;
-      padding: 20px 16px;
-      margin: 16px 0;
+      padding: 18px 14px;
+      margin: 14px 0;
       text-align: center;
-      position: relative;
-      overflow: hidden;
     }
-
-    .balance-tag {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      color: #0369A1;
-    }
-
-    .balance-amount {
-      font-family: 'Outfit', sans-serif;
-      font-size: 34px;
-      font-weight: 800;
-      color: #0C4A6E;
-      margin: 4px 0;
-      letter-spacing: -0.5px;
-    }
-
-    .balance-words {
-      font-size: 12px;
-      font-weight: 600;
-      color: #0284C7;
-      font-style: italic;
-      line-height: 1.4;
-      padding: 0 10px;
-    }
-
+    .balance-tag { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #0369A1; }
+    .balance-amount { font-family: 'Outfit', sans-serif; font-size: 32px; font-weight: 800; color: #0C4A6E; margin: 4px 0; }
+    .balance-words { font-size: 12px; font-weight: 600; color: #0284C7; font-style: italic; }
     .balance-nature-badge {
-      display: inline-block;
-      margin-top: 10px;
-      background: #0284C7;
-      color: #FFFFFF;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 12px;
-      border-radius: 12px;
+      display: inline-block; margin-top: 8px; background: #0284C7; color: #FFFFFF;
+      font-size: 10.5px; font-weight: 700; padding: 3px 12px; border-radius: 12px;
     }
 
-    /* Details Grid */
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 14px;
-    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    @media (max-width: 480px) { .grid-2 { grid-template-columns: 1fr; } }
 
-    @media (max-width: 480px) {
-      .grid-2 {
-        grid-template-columns: 1fr;
-      }
-    }
+    .info-cell { background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .info-label { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+    .info-val { font-size: 12.5px; font-weight: 700; color: var(--text-main); margin-top: 2px; word-break: break-word; }
 
-    .info-cell {
-      background: #F8FAFC;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-    }
-
-    .info-label {
-      font-size: 10.5px;
-      font-weight: 600;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      letter-spacing: 0.4px;
-    }
-
-    .info-val {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-main);
-      margin-top: 2px;
-      word-break: break-word;
-    }
-
-    /* Legal Declaration */
-    .legal-box {
+    .terms-box {
       background: #FFFBEB;
       border-left: 4px solid var(--accent);
       border-radius: 10px;
-      padding: 14px 16px;
-      margin-top: 16px;
-      font-size: 11.5px;
+      padding: 13px 14px;
+      margin-top: 14px;
+      font-size: 11.8px;
       color: #78350F;
       line-height: 1.6;
+      white-space: pre-wrap;
     }
+    .terms-box h4 { font-family: 'Outfit', sans-serif; font-size: 12.5px; font-weight: 800; color: #92400E; margin-bottom: 6px; }
 
-    .legal-box h4 {
-      font-family: 'Outfit', sans-serif;
-      font-size: 12.5px;
-      font-weight: 800;
-      color: #92400E;
-      margin-bottom: 6px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
+    .form-field { margin-top: 12px; }
+    .form-field label { display: block; font-size: 11px; font-weight: 700; color: var(--primary); margin-bottom: 4px; text-transform: uppercase; }
+    .form-field input, .form-field select {
+      width: 100%; padding: 11px 12px; border: 1.5px solid #CBD5E1; border-radius: 10px;
+      font-size: 13px; color: var(--primary); background: #FFFFFF; outline: none;
     }
+    .form-field input:focus, .form-field select:focus { border-color: #0284C7; box-shadow: 0 0 0 3px rgba(2,132,199,0.12); }
 
-    .legal-box ol {
-      padding-left: 18px;
-    }
-
-    .legal-box li {
-      margin-bottom: 5px;
-    }
-
-    /* Consent Checkbox */
     .checkbox-wrap {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      background: #F8FAFC;
-      border: 1.5px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-top: 16px;
-      cursor: pointer;
+      display: flex; align-items: flex-start; gap: 11px;
+      background: #F8FAFC; border: 1.5px solid var(--border);
+      border-radius: 12px; padding: 12px; margin-top: 14px; cursor: pointer;
+    }
+    .checkbox-wrap input[type="checkbox"] { width: 19px; height: 19px; margin-top: 2px; accent-color: var(--primary); cursor: pointer; }
+    .checkbox-text { font-size: 11.8px; font-weight: 600; color: var(--text-main); }
+
+    .btn {
+      width: 100%; border: none; border-radius: 12px; padding: 13px 16px; font-size: 13.5px; font-weight: 700;
+      cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 12px;
       transition: all 0.2s ease;
     }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #FFFFFF; }
+    .btn-primary:disabled { background: #94A3B8; cursor: not-allowed; }
+    .btn-esign { background: #4F46E5; color: #FFFFFF; }
+    .btn-success { background: var(--success); color: #FFFFFF; }
+    .btn-outline { background: transparent; color: var(--primary); border: 1.5px solid var(--border); }
 
-    .checkbox-wrap:hover {
-      border-color: #CBD5E1;
-      background: #F1F5F9;
-    }
-
-    .checkbox-wrap input[type="checkbox"] {
-      width: 20px;
-      height: 20px;
-      margin-top: 2px;
-      accent-color: var(--primary);
-      cursor: pointer;
-    }
-
-    .checkbox-text {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-main);
-      user-select: none;
-    }
-
-    /* Buttons */
-    .btn {
-      width: 100%;
-      border: none;
-      border-radius: 12px;
-      padding: 14px 18px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 8px;
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-      margin-top: 14px;
-    }
-
-    .btn:active {
-      transform: scale(0.98);
-    }
-
-    .btn-primary {
-      background: var(--primary);
-      color: #FFFFFF;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      background: var(--primary-hover);
-    }
-
-    .btn-primary:disabled {
-      background: #94A3B8;
-      cursor: not-allowed;
-      box-shadow: none;
-    }
-
-    .btn-success {
-      background: var(--success);
-      color: #FFFFFF;
-      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
-    }
-
-    .btn-success:hover {
-      background: var(--success-hover);
-    }
-
-    .btn-outline {
-      background: transparent;
-      color: var(--primary);
-      border: 1.5px solid var(--border);
-      margin-top: 10px;
-    }
-
-    .btn-outline:hover {
-      background: #F1F5F9;
-    }
-
-    /* OTP Card */
     .otp-card {
-      background: #F8FAFC;
-      border: 1.5px solid #CBD5E1;
-      border-radius: 14px;
-      padding: 20px;
-      margin-top: 16px;
-      text-align: center;
-      display: none;
+      background: #F8FAFC; border: 1.5px solid #CBD5E1; border-radius: 14px;
+      padding: 18px; margin-top: 14px; text-align: center; display: none;
     }
-
-    .otp-instruction {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-main);
-      margin-bottom: 12px;
-    }
-
+    .otp-instruction { font-size: 12.5px; font-weight: 600; color: var(--text-main); margin-bottom: 10px; }
     .otp-input {
-      font-family: 'Outfit', sans-serif;
-      font-size: 32px;
-      font-weight: 800;
-      letter-spacing: 12px;
-      text-align: center;
-      width: 240px;
-      padding: 10px;
-      border: 2px solid #94A3B8;
-      border-radius: 12px;
-      background: #FFFFFF;
-      color: var(--primary);
-      outline: none;
-      transition: border-color 0.2s;
+      font-family: 'Outfit', sans-serif; font-size: 30px; font-weight: 800; letter-spacing: 10px;
+      text-align: center; width: 230px; padding: 10px; border: 2px solid #94A3B8; border-radius: 12px; background: #FFFFFF;
     }
+    .otp-timer { font-size: 11px; color: var(--text-muted); margin-top: 8px; font-weight: 600; }
+    .otp-resend { color: #0284C7; text-decoration: underline; cursor: pointer; font-weight: 700; margin-left: 4px; }
+    .otp-resend.disabled { color: #94A3B8; text-decoration: none; cursor: not-allowed; }
 
-    .otp-input:focus {
-      border-color: #0284C7;
-      box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.15);
-    }
-
-    .otp-timer {
-      font-size: 11.5px;
-      color: var(--text-muted);
-      margin-top: 10px;
-      font-weight: 600;
-    }
-
-    .otp-resend {
-      color: #0284C7;
-      text-decoration: underline;
-      cursor: pointer;
-      font-weight: 700;
-      margin-left: 4px;
-    }
-
-    .otp-resend.disabled {
-      color: #94A3B8;
-      text-decoration: none;
-      cursor: not-allowed;
-    }
-
-    /* Confirmed Banner */
     .confirmed-card {
       background: linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%);
-      border: 1.5px solid #22C55E;
-      border-radius: 14px;
-      padding: 24px 18px;
-      text-align: center;
-      margin-top: 16px;
-      display: none;
+      border: 1.5px solid #22C55E; border-radius: 14px;
+      padding: 20px 16px; text-align: center; margin-top: 14px; display: none;
     }
-
-    .confirmed-icon {
-      font-size: 46px;
-      line-height: 1;
-      margin-bottom: 10px;
-    }
-
-    .confirmed-title {
-      font-family: 'Outfit', sans-serif;
-      font-size: 20px;
-      font-weight: 800;
-      color: #15803D;
-    }
-
-    .confirmed-desc {
-      font-size: 12px;
-      color: #166534;
-      margin-top: 6px;
-      line-height: 1.5;
-    }
-
+    .confirmed-title { font-family: 'Outfit', sans-serif; font-size: 19px; font-weight: 800; color: #15803D; margin-top: 6px; }
+    .confirmed-desc { font-size: 12px; color: #166534; margin-top: 5px; }
     .confirmed-audit {
-      background: rgba(255, 255, 255, 0.7);
-      border-radius: 8px;
-      padding: 10px;
-      margin-top: 14px;
-      font-size: 11px;
-      color: #166534;
-      text-align: left;
+      background: rgba(255, 255, 255, 0.85); border-radius: 10px; padding: 10px 12px; margin-top: 12px;
+      font-size: 11px; color: #14532D; text-align: left; word-break: break-all; line-height: 1.6;
     }
 
-    .confirmed-audit div {
-      margin-bottom: 3px;
+    .voided-card {
+      background: #FEF2F2; border: 1.5px solid #FCA5A5; border-radius: 14px;
+      padding: 18px; text-align: center; margin-top: 14px; color: #991B1B; display: none;
     }
 
-    /* Loading & Skeletons */
+    .esign-box {
+      background: #EEF2FF; border: 1.5px solid #A5B4FC; border-radius: 14px;
+      padding: 18px; margin-top: 14px; text-align: center; display: none;
+    }
+
     .skeleton-box {
       background: linear-gradient(90deg, #E2E8F0 25%, #F1F5F9 50%, #E2E8F0 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.5s infinite;
-      border-radius: 8px;
-      height: 20px;
-      margin-bottom: 8px;
+      background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 8px; height: 18px; margin-bottom: 10px;
     }
-
-    @keyframes shimmer {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
-    }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 
     .error-card {
-      background: #FEF2F2;
-      border: 1.5px solid #FCA5A5;
-      border-radius: var(--radius);
-      padding: 28px 20px;
-      text-align: center;
-      color: #991B1B;
-      display: none;
-      margin-top: 20px;
+      background: #FEF2F2; border: 1.5px solid #FCA5A5; border-radius: var(--radius);
+      padding: 26px 18px; text-align: center; color: #991B1B; display: none; margin-top: 16px;
     }
 
-    .footer-note {
-      text-align: center;
-      font-size: 11px;
-      color: #94A3B8;
-      margin-top: 24px;
-      line-height: 1.6;
-    }
+    .footer-note { text-align: center; font-size: 11px; color: #94A3B8; margin-top: 22px; line-height: 1.6; }
 
-    /* Toast */
     .toast {
-      position: fixed;
-      bottom: 24px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #0F172A;
-      color: #FFFFFF;
-      padding: 12px 20px;
-      border-radius: 30px;
-      font-size: 12px;
-      font-weight: 600;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
-      z-index: 9999;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.3s ease;
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+      background: #0F172A; color: #FFFFFF; padding: 11px 18px; border-radius: 30px;
+      font-size: 12px; font-weight: 600; z-index: 9999; opacity: 0; pointer-events: none; transition: opacity 0.25s;
     }
-
-    .toast.show {
-      opacity: 1;
-    }
+    .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
 
 <div class="container">
-  <!-- Brand Header -->
   <div class="brand-header">
-    <div class="brand-pill">
-      <span>🛡️ Section 63 BSA 2023 Verified Portal</span>
-    </div>
+    <div class="brand-pill">🛡️ Electronic Verification & E-Sign Portal</div>
     <h1 class="brand-title" id="firmName">AARADHYA MOBILE GALLERY</h1>
     <div class="brand-sub">Proprietor: <strong id="firmProprietor">Manoj Kumar Jain @ Manoj Jain</strong></div>
     <div class="brand-sub" id="firmAddress">Station Road, Mandsaur, Madhya Pradesh - 458001</div>
     <div class="brand-meta">
-      <span>GSTIN: <strong id="firmGstin">23AAAPJ1234F1Z5</strong></span>
+      <span>GSTIN: <strong id="firmGstin">-</strong></span>
       <span>•</span>
-      <span>PAN: <strong id="firmPan">AAAPJ1234F</strong></span>
+      <span>PAN: <strong id="firmPan">-</strong></span>
       <span>•</span>
-      <span>Auth Phone: <strong id="firmPhone">+91 96854 73960</strong></span>
+      <span>Phone: <strong id="firmPhone">+91 96854 73960</strong></span>
     </div>
   </div>
 
-  <!-- Loading State -->
-  <div id="loadingState" class="card" style="margin-top: 16px;">
-    <div class="skeleton-box" style="width: 40%;"></div>
-    <div class="skeleton-box" style="width: 70%; height: 28px; margin: 12px 0;"></div>
-    <div class="skeleton-box" style="height: 90px; margin: 16px 0;"></div>
-    <div class="skeleton-box" style="width: 100%;"></div>
-    <div class="skeleton-box" style="width: 80%;"></div>
+  <div id="loadingState" class="card">
+    <div class="skeleton-box" style="width: 45%;"></div>
+    <div class="skeleton-box" style="width: 75%; height: 26px;"></div>
+    <div class="skeleton-box" style="height: 85px;"></div>
+    <div class="skeleton-box" style="width: 90%;"></div>
   </div>
 
-  <!-- Error State -->
   <div id="errorCard" class="error-card">
-    <div style="font-size: 40px; margin-bottom: 10px;">⚠️</div>
-    <h3 style="font-family:'Outfit'; font-size:18px; font-weight:800; margin-bottom: 6px;" id="errorTitle">Invalid Verification Link</h3>
-    <p id="errorMsg" style="font-size: 12.5px;">This balance confirmation token is either missing, invalid, or expired. Please tap the latest link received on your official WhatsApp.</p>
+    <div style="font-size: 38px; margin-bottom: 8px;">⚠️</div>
+    <h3 style="font-family:'Outfit'; font-size:18px; font-weight:800; margin-bottom: 6px;" id="errorTitle">Unable to Load Document</h3>
+    <p id="errorMsg" style="font-size: 12.5px;">This verification link is invalid, offline, or expired.</p>
   </div>
 
-  <!-- Document Card -->
   <div id="mainDocCard" class="card" style="display: none;">
     <div class="card-top">
-      <div class="doc-ref" id="refNumber">Ref No: AMG/BC-NOC/2026-27/--------</div>
-      <div id="statusBadge" class="badge badge-pending">⏳ PENDING VERIFICATION</div>
+      <div class="doc-ref" id="refNumber">Ref No: AMG/DOC/--------</div>
+      <div id="statusBadge" class="badge badge-pending">⏳ PENDING</div>
     </div>
 
-    <h2 class="doc-title">Balance Confirmation & No-Objection Certificate</h2>
-    <div class="doc-subtitle">Statutory Ledger Reconciliation for Financial Period: <strong id="periodText">01-Apr-2025 to 31-Mar-2026</strong></div>
+    <h2 class="doc-title" id="docTitle">Document Verification</h2>
+    <div class="doc-subtitle" id="docSubtitle">Please review carefully before signing or acknowledging.</div>
 
-    <!-- Balance Hero Box -->
-    <div class="balance-box">
-      <div class="balance-tag">Closing Balance as on <span id="asOnDate">31-Mar-2026</span></div>
+    <div id="mandateBanner" class="mandate-banner" style="display: none;"></div>
+
+    <div id="balanceHero" class="balance-box" style="display: none;">
+      <div class="balance-tag">Closing Balance as on <span id="asOnDate">-</span></div>
       <div class="balance-amount" id="closingBalance">₹0.00</div>
-      <div class="balance-words" id="closingWords">Rupees Zero Only</div>
-      <span class="balance-nature-badge" id="natureBadge">DEBIT (RECEIVABLE)</span>
+      <div class="balance-words" id="closingWords">Rupees Only</div>
+      <span class="balance-nature-badge" id="natureBadge">DEBIT</span>
     </div>
 
-    <!-- Two-Column Retailer & ERP Meta -->
-    <div class="grid-2">
+    <div class="grid-2" id="partyMetaGrid">
       <div class="info-cell">
-        <div class="info-label">Retailer Trade Name</div>
+        <div class="info-label">Retailer / Trade Name</div>
         <div class="info-val" id="retailerName">-</div>
       </div>
       <div class="info-cell">
-        <div class="info-label">Retailer GSTIN</div>
+        <div class="info-label">GSTIN</div>
         <div class="info-val" id="retailerGstin">Unregistered / Exempt</div>
       </div>
       <div class="info-cell">
@@ -632,53 +310,77 @@
       </div>
     </div>
 
-    <!-- Confirmed Banner (Shown when already or newly confirmed) -->
-    <div id="confirmedSection" class="confirmed-card">
-      <div class="confirmed-icon">✅</div>
-      <div class="confirmed-title">Digital NOC Issued & Sealed</div>
-      <div class="confirmed-desc">
-        This account balance statement has been digitally verified and sealed with legal compliance under <strong>Section 63 of Bharatiya Sakshya Adhiniyam (BSA), 2023</strong> and the <strong>Information Technology Act, 2000</strong>.
-      </div>
-      <div class="confirmed-audit">
-        <div><strong>Digital Signature:</strong> Verified via WhatsApp OTP</div>
-        <div id="auditTimestamp"><strong>Timestamp:</strong> -</div>
-        <div id="auditIp"><strong>Signer IP:</strong> -</div>
-        <div><strong>Certificate Status:</strong> Irrevocable & Legally Binding</div>
-      </div>
-      <button class="btn btn-success" onclick="downloadSignedPdf()">
-        <span>📥 Download Official Signed NOC (PDF)</span>
-      </button>
+    <div id="dynamicFieldsGrid" class="grid-2" style="display: none;"></div>
+
+    <!-- Voided State -->
+    <div id="voidedSection" class="voided-card">
+      <div style="font-size: 32px; margin-bottom: 6px;">🚫</div>
+      <h3 style="font-family:'Outfit'; font-size: 17px; font-weight: 800;">Document Voided / Superseded</h3>
+      <p id="voidReasonText" style="font-size: 12px; margin-top: 6px;">This document has been voided by Admin and is no longer valid for signing.</p>
     </div>
 
-    <!-- Pending Action Workflow -->
+    <!-- Confirmed State -->
+    <div id="confirmedSection" class="confirmed-card">
+      <div style="font-size: 40px;">✅</div>
+      <div class="confirmed-title">Electronically Verified & Sealed</div>
+      <div class="confirmed-desc">This electronic acknowledgement has been recorded with integrity hashes and full audit metadata.</div>
+      <div class="confirmed-audit">
+        <div id="auditSigner"><strong>Signed By:</strong> -</div>
+        <div id="auditMode"><strong>Mode:</strong> -</div>
+        <div id="auditTimestamp"><strong>Timestamp:</strong> -</div>
+        <div id="auditIp"><strong>Network IP:</strong> -</div>
+        <div id="auditMandate" style="display:none;"></div>
+        <div id="auditDocHash"><strong>Document SHA-256:</strong> -</div>
+        <div id="auditOtpHash" style="display:none;"></div>
+      </div>
+      <button class="btn btn-success" onclick="downloadSignedPdf()">📥 Download Signed PDF Certificate</button>
+      <button id="btnDownloadAuditTrail" class="btn btn-outline" style="display:none;" onclick="downloadAuditTrailPdf()">📋 Download Leegality Audit Trail PDF</button>
+    </div>
+
+    <!-- Terms & Clauses -->
+    <div id="termsSection" class="terms-box">
+      <h4>📄 Terms & Declaration</h4>
+      <div id="termsText">-</div>
+    </div>
+
+    <!-- Leegality Aadhaar eSign Flow -->
+    <div id="esignSection" class="esign-box">
+      <div style="font-size: 28px; margin-bottom: 6px;">🪪</div>
+      <h3 style="font-family:'Outfit'; font-size: 16px; font-weight: 800; color: #312E81;">Aadhaar eSign Required (Leegality)</h3>
+      <p style="font-size: 12px; color: #4338CA; margin-top: 6px;">This document requires identity-verified Aadhaar eSign via Leegality. Tap below to open the secure signing page.</p>
+      <button id="btnOpenEsign" class="btn btn-esign" onclick="openLeegalityUrl()">✍️ Open Leegality Aadhaar eSign</button>
+    </div>
+
+    <!-- WhatsApp OTP Flow -->
     <div id="actionArea">
-      <!-- Statutory Declaration -->
-      <div class="legal-box">
-        <h4>⚖️ Statutory Declaration & Acceptance</h4>
-        <ol>
-          <li>I confirm that I have duly examined the ledger statement of Aaradhya Mobile Gallery for the stated period and found it correct in all respects.</li>
-          <li>I agree that the stated closing balance represents the true, accurate, and undisputed dues between our business entities.</li>
-          <li>I acknowledge that the WhatsApp OTP delivered to my registered mobile constitutes my electronic authentication under Section 63 BSA 2023.</li>
-        </ol>
+      <div class="grid-2">
+        <div class="form-field">
+          <label for="signerNameInput">Your Full Name (Signer) *</label>
+          <input type="text" id="signerNameInput" placeholder="e.g. Rakesh Jain" oninput="validateForm()">
+        </div>
+        <div class="form-field">
+          <label for="signerRoleSelect">Designation / Role *</label>
+          <select id="signerRoleSelect" onchange="validateForm()">
+            <option value="Proprietor">Proprietor</option>
+            <option value="Partner">Partner</option>
+            <option value="Director">Director</option>
+            <option value="Authorized Signatory">Authorized Signatory</option>
+          </select>
+        </div>
       </div>
 
-      <!-- Consent Checkbox -->
       <label class="checkbox-wrap">
-        <input type="checkbox" id="consentCheckbox" onchange="toggleOtpButton()">
-        <span class="checkbox-text">
-          I have verified the ledger statement and agree to sign this Balance Confirmation & NOC electronically via WhatsApp OTP.
+        <input type="checkbox" id="consentCheckbox" onchange="validateForm()">
+        <span class="checkbox-text" id="consentLabel">
+          I confirm that I have reviewed the above document and am legally authorized to sign/acknowledge it on behalf of the stated entity.
         </span>
       </label>
 
-      <!-- Step 1 Button: Request WhatsApp OTP -->
-      <button id="btnRequestOtp" class="btn btn-primary" disabled onclick="requestOtp()">
-        <span>📲 Request WhatsApp OTP</span>
-      </button>
+      <button id="btnRequestOtp" class="btn btn-primary" disabled onclick="requestOtp()">📲 Request WhatsApp OTP</button>
 
-      <!-- Step 2: OTP Verification Card -->
       <div id="otpCard" class="otp-card">
         <div class="otp-instruction">
-          Enter the 6-digit OTP received from <strong>Aaradhya Mobile Gallery (+91 96854 73960)</strong> on your WhatsApp:
+          Enter the 6-digit OTP sent to your registered WhatsApp by <strong>Aaradhya Mobile Gallery</strong>:
         </div>
         <input type="tel" id="otpInput" class="otp-input" maxlength="6" placeholder="------" autocomplete="one-time-code" onkeyup="checkOtpLength()">
         <div class="otp-timer">
@@ -686,57 +388,58 @@
           <span id="resendWrap">Resend in <span id="cooldownSeconds">60</span>s</span>
           <span id="btnResend" class="otp-resend disabled" onclick="resendOtp()">Resend OTP</span>
         </div>
-        <button id="btnVerifyOtp" class="btn btn-primary" onclick="verifyOtp()">
-          <span>🔒 Verify & Digitally Sign NOC</span>
-        </button>
+        <button id="btnVerifyOtp" class="btn btn-primary" onclick="verifyOtp()">🔒 Verify & Confirm Document</button>
       </div>
     </div>
   </div>
 
   <div class="footer-note">
     Aaradhya Mobile Gallery • Station Road, Mandsaur (M.P.) • Ph: +91 96854 73960<br>
-    Powered by Aaradhya Vivo DMS & TallyFlow SaaS Cloud Architecture
+    Powered by TallyFlow SaaS Unified Document & E-Sign Hub
   </div>
 </div>
 
-<!-- Floating Toast -->
-<div id="toast" class="toast">
-  <span id="toastIcon">ℹ️</span>
-  <span id="toastText">Message</span>
-</div>
+<div id="toast" class="toast"></div>
 
 <script>
-  // Configuration
   const SUPABASE_URL = "https://qprcpwkbwhsggpofqywj.supabase.co";
   const VERIFY_API_URL = `${SUPABASE_URL}/functions/v1/verify-ledger`;
 
   const urlParams = new URLSearchParams(window.location.search);
   const token = urlParams.get("token") || "";
 
+  let currentSource = null;
   let currentRecord = null;
+  let currentTemplate = null;
+  let currentMandate = null;
   let cooldownTimer = null;
   let cooldownRemaining = 0;
 
-  function showToast(msg, icon = 'ℹ️') {
-    const toast = document.getElementById('toast');
-    document.getElementById('toastIcon').innerText = icon;
-    document.getElementById('toastText').innerText = msg;
-    toast.className = 'toast show';
-    setTimeout(() => { toast.className = 'toast'; }, 3800);
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.innerText = msg;
+    t.className = 'toast show';
+    setTimeout(() => { t.className = 'toast'; }, 3500);
   }
 
   function showError(title, msg) {
     document.getElementById('loadingState').style.display = 'none';
     document.getElementById('mainDocCard').style.display = 'none';
-    const errCard = document.getElementById('errorCard');
     document.getElementById('errorTitle').innerText = title;
     document.getElementById('errorMsg').innerText = msg;
-    errCard.style.display = 'block';
+    document.getElementById('errorCard').style.display = 'block';
+  }
+
+  function interpolateText(tpl, vars) {
+    return (tpl || "").replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_, k) => {
+      const v = vars[k];
+      return v !== undefined && v !== null && String(v).trim() !== "" ? String(v) : "-";
+    });
   }
 
   async function init() {
     if (!token) {
-      showError("Missing Verification Token", "Please open the verification link received directly on your WhatsApp.");
+      showError("Missing Verification Token", "Please open the official link received on your WhatsApp or email.");
       return;
     }
 
@@ -745,18 +448,21 @@
       const data = await res.json();
 
       if (!res.ok || !data.success || !data.record) {
-        showError("Record Not Found", data.message || "This verification record could not be found or has expired.");
+        showError("Record Not Found", data.message || "This link may be invalid, from offline sandbox mode, or deleted by Admin.");
         return;
       }
 
+      currentSource = data.source || "balance_confirmations";
       currentRecord = data.record;
-      renderRecord(data.record, data.firm);
+      currentTemplate = data.template || null;
+      currentMandate = data.mandate || null;
+      renderDocument(data.source, data.record, data.template, data.mandate, data.firm);
     } catch (e) {
-      showError("Connection Error", "Unable to connect to verification server: " + e.message);
+      showError("Connection Error", "Unable to reach the verification server. Please check your internet and try again. (" + e.message + ")");
     }
   }
 
-  function renderRecord(record, firm) {
+  function renderDocument(source, record, template, mandate, firm) {
     document.getElementById('loadingState').style.display = 'none';
     document.getElementById('mainDocCard').style.display = 'block';
 
@@ -769,61 +475,157 @@
       if (firm.address) document.getElementById('firmAddress').innerText = firm.address;
     }
 
+    const isDocReq = source === "document_requests";
+    const templateKey = isDocReq ? (record.template_key || "DOCUMENT") : "BALANCE_CONFIRMATION";
     const shortToken = (record.token || "").substring(0, 8).toUpperCase();
-    document.getElementById('refNumber').innerText = `Ref No: AMG/BC-NOC/2026-27/${shortToken}`;
+    document.getElementById('refNumber').innerText = `Ref No: AMG/${templateKey.substring(0, 6)}/2026-27/${shortToken}`;
 
-    const closingNum = Number(record.closing_balance || 0);
-    document.getElementById('closingBalance').innerText = `₹${closingNum.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    document.getElementById('closingWords').innerText = record.closing_balance_words || "Rupees Only";
-    document.getElementById('asOnDate').innerText = record.end_date || "31-Mar-2026";
-    document.getElementById('periodText').innerText = `${record.start_date || "01-Apr-2025"} to ${record.end_date || "31-Mar-2026"}`;
+    const partyName = isDocReq ? record.party_name : record.retailer_name;
+    const partyGstin = isDocReq ? record.party_gstin : record.retailer_gstin;
+    const mobileRaw = isDocReq ? record.recipient_mobile : record.registered_mobile;
+    const partyId = isDocReq ? (record.party_id || shortToken) : (record.retailer_id || shortToken);
 
-    const bType = (record.balance_type || "Debit").toUpperCase();
-    const isDr = bType.includes("DEBIT") || bType.includes("DR");
-    const natureBadge = document.getElementById('natureBadge');
-    natureBadge.innerText = isDr ? "DEBIT (RECEIVABLE BY AARADHYA)" : "CREDIT (PAYABLE TO RETAILER)";
-    natureBadge.style.background = isDr ? "#0284C7" : "#0D9488";
+    document.getElementById('retailerName').innerText = partyName || "-";
+    document.getElementById('retailerGstin').innerText = partyGstin || "Unregistered / Exempt";
+    document.getElementById('retailerId').innerText = partyId;
+    if (mobileRaw) {
+      const d = String(mobileRaw).replace(/\D/g, "");
+      document.getElementById('retailerMobile').innerText = d.length >= 10 ? `+91 ${d.slice(-4).padStart(10, "•")}` : mobileRaw;
+    }
 
-    document.getElementById('retailerName').innerText = record.retailer_name || "-";
-    document.getElementById('retailerGstin').innerText = record.retailer_gstin || "Unregistered / Exempt";
-    document.getElementById('retailerId').innerText = record.retailer_id || shortToken;
+    if (mandate) {
+      const mb = document.getElementById('mandateBanner');
+      mb.innerText = `🔗 Linked Aadhaar Onboarding Mandate: ${mandate.mandate_ref_no} • Authorized Owner: ${mandate.owner_name} (${mandate.owner_role || "Proprietor"})`;
+      mb.style.display = 'block';
+      if (!document.getElementById('signerNameInput').value) {
+        document.getElementById('signerNameInput').value = mandate.owner_name || "";
+      }
+      if (mandate.owner_role) {
+        document.getElementById('signerRoleSelect').value = mandate.owner_role;
+      }
+    }
 
-    if (record.registered_mobile) {
-      const mob = record.registered_mobile.toString().replace(/\D/g, '');
-      const masked = mob.length >= 10 ? `+91 ${mob.slice(-4).padStart(10, "•")}` : mob;
-      document.getElementById('retailerMobile').innerText = masked;
+    const titleText = isDocReq ? (record.title_override || template?.title || "Document Acknowledgement") : "Balance Confirmation & No-Objection Certificate";
+    document.getElementById('docTitle').innerText = titleText;
+
+    const payload = isDocReq ? (record.payload_json || {}) : record;
+    if (!isDocReq || templateKey === "BALANCE_CONFIRMATION") {
+      document.getElementById('balanceHero').style.display = 'block';
+      const num = Number(payload.closing_balance || record.closing_balance || 0);
+      document.getElementById('closingBalance').innerText = `₹${num.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById('closingWords').innerText = payload.closing_balance_words || record.closing_balance_words || "Rupees Only";
+      document.getElementById('asOnDate').innerText = payload.end_date || record.end_date || "-";
+      document.getElementById('docSubtitle').innerText = `Statement Period: ${payload.start_date || record.start_date || "-"} to ${payload.end_date || record.end_date || "-"}`;
+      const isDr = String(payload.balance_type || record.balance_type || "Debit").toUpperCase().includes("D");
+      const nb = document.getElementById('natureBadge');
+      nb.innerText = isDr ? "DEBIT (RECEIVABLE BY AARADHYA)" : "CREDIT (PAYABLE TO RETAILER)";
+      nb.style.background = isDr ? "#0284C7" : "#0D9488";
+    } else {
+      document.getElementById('docSubtitle').innerText = template?.description || "Please review the form details and sign electronically.";
+      const grid = document.getElementById('dynamicFieldsGrid');
+      const entries = Object.entries(payload).filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== "");
+      if (entries.length > 0) {
+        grid.innerHTML = entries.map(([k, v]) => {
+          const label = k.replace(/_/g, " ");
+          return `<div class="info-cell"><div class="info-label">${label}</div><div class="info-val">${String(v)}</div></div>`;
+        }).join("");
+        grid.style.display = 'grid';
+      }
+    }
+
+    // Terms & Consent
+    if (isDocReq && template?.body_template) {
+      document.getElementById('termsText').innerText = interpolateText(template.body_template, {
+        party_name: partyName,
+        party_gstin: partyGstin || "Unregistered",
+        recipient_mobile: mobileRaw,
+        ...payload
+      });
+    } else {
+      document.getElementById('termsText').innerText =
+        `1. I confirm that I have reviewed the ledger statement of Aaradhya Mobile Gallery for the stated period.\n` +
+        `2. I acknowledge that the stated closing balance represents accurate dues as on the specified date.\n` +
+        `3. I acknowledge that confirming via OTP sent to my registered WhatsApp number records an electronic acknowledgement with timestamp, IP, device info, and SHA-256 hash.`;
+    }
+
+    if (template?.consent_text) {
+      document.getElementById('consentLabel').innerText = template.consent_text;
+    }
+
+    // Status Handling
+    const badge = document.getElementById('statusBadge');
+    if (record.status === "VOIDED" || record.status === "EXPIRED") {
+      badge.className = 'badge badge-voided';
+      badge.innerText = `🚫 ${record.status}`;
+      document.getElementById('actionArea').style.display = 'none';
+      document.getElementById('esignSection').style.display = 'none';
+      document.getElementById('voidedSection').style.display = 'block';
+      if (record.void_reason) {
+        document.getElementById('voidReasonText').innerText = `Reason: ${record.void_reason}`;
+      }
+      return;
     }
 
     if (record.status === "CONFIRMED") {
-      setConfirmedState(record);
+      setConfirmedState(record, mandate);
+      return;
+    }
+
+    if (record.auth_mode === "LEEGALITY_ESIGN") {
+      badge.className = 'badge badge-esign';
+      badge.innerText = '🪪 AWAITING AADHAAR ESIGN';
+      document.getElementById('actionArea').style.display = 'none';
+      document.getElementById('esignSection').style.display = 'block';
     }
   }
 
-  function setConfirmedState(record) {
+  function setConfirmedState(record, mandate) {
     document.getElementById('statusBadge').className = 'badge badge-confirmed';
-    document.getElementById('statusBadge').innerText = '✔ CONFIRMED & DIGITALLY SIGNED';
+    document.getElementById('statusBadge').innerText = '✔ CONFIRMED & SEALED';
     document.getElementById('actionArea').style.display = 'none';
+    document.getElementById('esignSection').style.display = 'none';
+
+    const sName = record.signer_name || record.party_name || record.retailer_name || "-";
+    const sRole = record.signer_role ? ` (${record.signer_role})` : "";
+    document.getElementById('auditSigner').innerHTML = `<strong>Signed By:</strong> ${sName}${sRole}`;
+    document.getElementById('auditMode').innerHTML = `<strong>Auth Mode:</strong> ${record.auth_mode === "LEEGALITY_ESIGN" ? "Aadhaar eSign (Leegality)" : "WhatsApp Cloud API OTP"}`;
 
     if (record.verified_at) {
       const vDate = new Date(record.verified_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
-      document.getElementById('auditTimestamp').innerHTML = `<strong>Verified Timestamp:</strong> ${vDate} IST`;
+      document.getElementById('auditTimestamp').innerHTML = `<strong>Timestamp:</strong> ${vDate} IST`;
     }
-    if (record.signer_ip) {
-      document.getElementById('auditIp').innerHTML = `<strong>Signer Network IP:</strong> ${record.signer_ip}`;
+    document.getElementById('auditIp').innerHTML = `<strong>Network IP:</strong> ${record.signer_ip || "Unavailable"}`;
+
+    if (mandate?.mandate_ref_no || record.mandate_ref_no) {
+      const mEl = document.getElementById('auditMandate');
+      mEl.innerHTML = `<strong>Linked Mandate:</strong> ${mandate?.mandate_ref_no || record.mandate_ref_no}`;
+      mEl.style.display = 'block';
+    }
+    if (record.document_sha256) {
+      document.getElementById('auditDocHash').innerHTML = `<strong>Document SHA-256:</strong> ${record.document_sha256}`;
+    }
+    if (record.otp_hash_snapshot || record.otp_hash) {
+      const oEl = document.getElementById('auditOtpHash');
+      oEl.innerHTML = `<strong>OTP SHA-256:</strong> ${record.otp_hash_snapshot || record.otp_hash}`;
+      oEl.style.display = 'block';
+    }
+    if (record.audit_trail_pdf_url) {
+      document.getElementById('btnDownloadAuditTrail').style.display = 'flex';
     }
 
     document.getElementById('confirmedSection').style.display = 'block';
   }
 
-  function toggleOtpButton() {
-    const isChecked = document.getElementById('consentCheckbox').checked;
-    document.getElementById('btnRequestOtp').disabled = !isChecked;
+  function validateForm() {
+    const nameOk = document.getElementById('signerNameInput').value.trim().length >= 2;
+    const consentOk = document.getElementById('consentCheckbox').checked;
+    document.getElementById('btnRequestOtp').disabled = !(nameOk && consentOk);
   }
 
   async function requestOtp() {
     const btn = document.getElementById('btnRequestOtp');
     btn.disabled = true;
-    btn.innerHTML = `<span>⏳ Delivering WhatsApp OTP...</span>`;
+    btn.innerText = "⏳ Sending WhatsApp OTP...";
 
     try {
       const res = await fetch(VERIFY_API_URL, {
@@ -834,20 +636,20 @@
       const data = await res.json();
 
       if (data.success) {
-        showToast(data.message || "OTP sent to your WhatsApp!", "📲");
+        showToast(data.message || "OTP sent to your WhatsApp!");
         document.getElementById('otpCard').style.display = 'block';
         btn.style.display = 'none';
         document.getElementById('otpInput').focus();
         startCooldown(60);
       } else {
-        alert(data.message || "Failed to send WhatsApp OTP. Please try again.");
+        alert(data.message || "Failed to send OTP.");
         btn.disabled = false;
-        btn.innerHTML = `<span>📲 Request WhatsApp OTP</span>`;
+        btn.innerText = "📲 Request WhatsApp OTP";
       }
     } catch (e) {
       alert("Error contacting OTP service: " + e.message);
       btn.disabled = false;
-      btn.innerHTML = `<span>📲 Request WhatsApp OTP</span>`;
+      btn.innerText = "📲 Request WhatsApp OTP";
     }
   }
 
@@ -876,57 +678,84 @@
   }
 
   function checkOtpLength() {
-    const val = document.getElementById('otpInput').value.trim();
-    if (val.length === 6) {
-      verifyOtp();
-    }
+    if (document.getElementById('otpInput').value.trim().length === 6) verifyOtp();
   }
 
   async function verifyOtp() {
     const otp = document.getElementById('otpInput').value.trim();
+    const signerName = document.getElementById('signerNameInput').value.trim();
+    const signerRole = document.getElementById('signerRoleSelect').value;
+    const consentText = document.getElementById('consentLabel').innerText.trim();
+
     if (otp.length !== 6) {
-      alert("Please enter the 6-digit OTP received on your WhatsApp.");
+      alert("Please enter the 6-digit OTP received on WhatsApp.");
+      return;
+    }
+    if (signerName.length < 2) {
+      alert("Please enter your full name before verifying.");
       return;
     }
 
     const btn = document.getElementById('btnVerifyOtp');
     btn.disabled = true;
-    btn.innerHTML = `<span>⏳ Authenticating & Sealing NOC...</span>`;
+    btn.innerText = "⏳ Verifying & Sealing Document...";
 
     try {
       const res = await fetch(VERIFY_API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "verify_otp", token, otp })
+        body: JSON.stringify({ action: "verify_otp", token, otp, signerName, signerRole, consentText })
       });
       const data = await res.json();
 
       if (data.success) {
         clearInterval(cooldownTimer);
-        showToast("Balance verified! Digital NOC issued.", "🎉");
+        showToast("Document verified & sealed!");
         setConfirmedState({
           ...currentRecord,
           status: "CONFIRMED",
           verified_at: data.verifiedAt || new Date().toISOString(),
-          signer_ip: data.signerIp || "Verified Client"
-        });
+          signer_ip: data.signerIp || "Unavailable",
+          signer_name: data.signerName || signerName,
+          signer_role: data.signerRole || signerRole,
+          document_sha256: data.documentHash || "",
+          otp_hash_snapshot: data.otpHash || "",
+          mandate_ref_no: data.mandateRefNo || ""
+        }, currentMandate);
       } else {
-        alert(data.message || "Invalid OTP entered. Please check your WhatsApp.");
+        alert(data.message || "Invalid OTP. Please check your WhatsApp.");
         btn.disabled = false;
-        btn.innerHTML = `<span>🔒 Verify & Digitally Sign NOC</span>`;
+        btn.innerText = "🔒 Verify & Confirm Document";
       }
     } catch (e) {
       alert("Verification error: " + e.message);
       btn.disabled = false;
-      btn.innerHTML = `<span>🔒 Verify & Digitally Sign NOC</span>`;
+      btn.innerText = "🔒 Verify & Confirm Document";
+    }
+  }
+
+  function openLeegalityUrl() {
+    if (currentRecord?.provider_sign_url) {
+      window.location.href = currentRecord.provider_sign_url;
+    } else {
+      alert("Leegality signing link is not ready yet. Please contact Aaradhya Mobile Gallery.");
     }
   }
 
   function downloadSignedPdf() {
-    window.location.href = `${VERIFY_API_URL}?action=download_pdf&token=${encodeURIComponent(token)}`;
+    if (currentRecord?.pdf_download_url && currentRecord?.auth_mode === "LEEGALITY_ESIGN") {
+      window.open(currentRecord.pdf_download_url, "_blank");
+    } else {
+      window.location.href = `${VERIFY_API_URL}?action=download_pdf&token=${encodeURIComponent(token)}`;
+    }
   }
 
-  // Auto-init on page load
+  function downloadAuditTrailPdf() {
+    if (currentRecord?.audit_trail_pdf_url) {
+      window.open(currentRecord.audit_trail_pdf_url, "_blank");
+    }
+  }
+
   window.addEventListener('DOMContentLoaded', init);
 </script>
 
