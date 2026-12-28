@@ -337,6 +337,24 @@
       <button id="btnDownloadAuditTrail" class="btn btn-outline" style="display:none;" onclick="downloadAuditTrailPdf()">📋 Download Leegality Audit Trail PDF</button>
     </div>
 
+    <!-- Dealer Self-Fill Form (shown when fill_mode == DEALER_SELF_FILL & status == AWAITING_DEALER) -->
+    <div id="dealerFillSection" style="display: none; margin-top: 14px; background: #F8FAFC; border: 1.5px solid #CBD5E1; border-radius: 14px; padding: 16px;">
+      <h3 style="font-family:'Outfit'; font-size: 15px; font-weight: 800; color: #0F172A; margin-bottom: 4px;">📝 Please Complete Your Details</h3>
+      <p style="font-size: 11.5px; color: #64748B; margin-bottom: 10px;">Fill your firm details below. After submitting, you will be taken directly to sign/verify.</p>
+      <div class="grid-2">
+        <div class="form-field" style="margin-top:0;">
+          <label for="dealerGstinInput">Firm GSTIN (optional)</label>
+          <input type="text" id="dealerGstinInput" placeholder="e.g. 23ABCDE1234F1Z5">
+        </div>
+        <div class="form-field" style="margin-top:0;">
+          <label for="dealerEmailInput">Email ID (optional)</label>
+          <input type="email" id="dealerEmailInput" placeholder="owner@shop.com">
+        </div>
+      </div>
+      <div id="dealerDynamicInputs"></div>
+      <button id="btnSubmitDealerForm" class="btn btn-primary" onclick="submitDealerForm()">Submit Details & Continue →</button>
+    </div>
+
     <!-- Terms & Clauses -->
     <div id="termsSection" class="terms-box">
       <h4>📄 Terms & Declaration</h4>
@@ -571,11 +589,146 @@
       return;
     }
 
+    // Dealer Self-Fill Mode (dealer fills fields first, then auto-continues to eSign or OTP!)
+    if (isDocReq && record.fill_mode === "DEALER_SELF_FILL" && record.status === "AWAITING_DEALER") {
+      badge.className = 'badge badge-pending';
+      badge.innerText = '📝 FILL DETAILS & SIGN';
+      document.getElementById('actionArea').style.display = 'none';
+      document.getElementById('esignSection').style.display = 'none';
+      renderDealerSelfFillForm(record, template);
+      return;
+    }
+
     if (record.auth_mode === "LEEGALITY_ESIGN") {
       badge.className = 'badge badge-esign';
       badge.innerText = '🪪 AWAITING AADHAAR ESIGN';
       document.getElementById('actionArea').style.display = 'none';
       document.getElementById('esignSection').style.display = 'block';
+    }
+  }
+
+  function renderDealerSelfFillForm(record, template) {
+    document.getElementById('dealerGstinInput').value = record.party_gstin || "";
+    document.getElementById('dealerEmailInput').value = record.recipient_email || "";
+    const existing = record.payload_json || {};
+    const schema = Array.isArray(template?.field_schema) ? template.field_schema : [];
+    const container = document.getElementById('dealerDynamicInputs');
+
+    container.innerHTML = schema.map((f) => {
+      const k = f.key;
+      const req = f.required ? 'required' : '';
+      const star = f.required ? ' *' : '';
+      const val = (existing[k] || '').toString().replace(/"/g, '&quot;');
+      const ph = (f.placeholder || '').toString().replace(/"/g, '&quot;');
+      const lbl = f.label || k.replace(/_/g, ' ');
+
+      if (f.type === 'textarea') {
+        return `<div class="form-field"><label>${lbl}${star}</label><textarea data-field-key="${k}" ${req} rows="3" placeholder="${ph}" style="width:100%;padding:10px;border:1.5px solid #CBD5E1;border-radius:10px;font-size:13px;">${val}</textarea></div>`;
+      }
+      if (f.type === 'select') {
+        const opts = String(f.placeholder || 'Debit / Credit').split(/[,/]/).map(s => s.trim()).filter(Boolean);
+        return `<div class="form-field"><label>${lbl}${star}</label><select data-field-key="${k}" ${req}>${opts.map(o => `<option value="${o}" ${val === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div>`;
+      }
+      const inputType = ['number', 'tel', 'email', 'date'].includes(f.type) ? f.type : 'text';
+      return `<div class="form-field"><label>${lbl}${star}</label><input type="${inputType}" data-field-key="${k}" ${req} value="${val}" placeholder="${ph}"></div>`;
+    }).join('');
+
+    const btn = document.getElementById('btnSubmitDealerForm');
+    if (record.auth_mode === 'LEEGALITY_ESIGN') {
+      btn.className = 'btn btn-esign';
+      btn.innerText = '✍️ Submit Details & Proceed to Aadhaar eSign →';
+    } else {
+      btn.className = 'btn btn-primary';
+      btn.innerText = '📲 Submit Details & Proceed to WhatsApp OTP →';
+    }
+    document.getElementById('dealerFillSection').style.display = 'block';
+  }
+
+  async function submitDealerForm() {
+    const inputs = document.querySelectorAll('[data-field-key]');
+    const payload = {};
+    for (const el of inputs) {
+      const k = el.getAttribute('data-field-key');
+      const val = (el.value || '').trim();
+      if (el.hasAttribute('required') && !val) {
+        alert(`Please fill required field: ${k.replace(/_/g, ' ')}`);
+        el.focus();
+        return;
+      }
+      payload[k] = val;
+    }
+
+    const partyGstin = document.getElementById('dealerGstinInput').value.trim();
+    const recipientEmail = document.getElementById('dealerEmailInput').value.trim();
+    const signerName = payload.owner_name || currentRecord?.party_name || '';
+    const signerRole = payload.owner_role || 'Proprietor';
+
+    const btn = document.getElementById('btnSubmitDealerForm');
+    btn.disabled = true;
+    btn.innerText = '⏳ Saving details...';
+
+    try {
+      const res = await fetch(VERIFY_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'submit_dealer_form',
+          token,
+          payload,
+          partyGstin,
+          recipientEmail,
+          signerName,
+          signerRole
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        alert(data.message || 'Could not submit form details.');
+        btn.disabled = false;
+        btn.innerText = 'Submit Details & Continue →';
+        return;
+      }
+
+      if (data.nextStep === 'ESIGN' && data.signUrl) {
+        showToast('Details submitted! Opening Aadhaar eSign...');
+        window.location.href = data.signUrl;
+        return;
+      }
+
+      // OTP mode: update state & show OTP confirmation screen immediately
+      currentRecord = {
+        ...currentRecord,
+        status: 'PENDING',
+        party_gstin: partyGstin,
+        recipient_email: recipientEmail,
+        payload_json: data.payload || payload,
+        signer_name: data.signerName || signerName,
+        signer_role: data.signerRole || signerRole
+      };
+      document.getElementById('dealerFillSection').style.display = 'none';
+      if (document.getElementById('signerNameInput')) {
+        document.getElementById('signerNameInput').value = currentRecord.signer_name || '';
+      }
+      if (document.getElementById('signerRoleSelect') && currentRecord.signer_role) {
+        document.getElementById('signerRoleSelect').value = currentRecord.signer_role;
+      }
+      if (currentTemplate?.body_template) {
+        document.getElementById('termsText').innerText = interpolateText(currentTemplate.body_template, {
+          party_name: currentRecord.party_name,
+          party_gstin: currentRecord.party_gstin || 'Unregistered',
+          recipient_mobile: currentRecord.recipient_mobile,
+          ...currentRecord.payload_json
+        });
+      }
+      document.getElementById('statusBadge').className = 'badge badge-pending';
+      document.getElementById('statusBadge').innerText = '⏳ PENDING OTP VERIFICATION';
+      document.getElementById('actionArea').style.display = 'block';
+      validateForm();
+      showToast('Details saved! Please verify via WhatsApp OTP.');
+    } catch (e) {
+      alert('Submission error: ' + e.message);
+      btn.disabled = false;
+      btn.innerText = 'Submit Details & Continue →';
     }
   }
 
