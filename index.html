@@ -319,22 +319,23 @@
       <p id="voidReasonText" style="font-size: 12px; margin-top: 6px;">This document has been voided by Admin and is no longer valid for signing.</p>
     </div>
 
-    <!-- Confirmed State -->
+    <!-- Confirmed & Locked State -->
     <div id="confirmedSection" class="confirmed-card">
-      <div style="font-size: 40px;">✅</div>
-      <div class="confirmed-title">Electronically Verified & Sealed</div>
-      <div class="confirmed-desc">This electronic acknowledgement has been recorded with integrity hashes and full audit metadata.</div>
+      <div style="font-size: 40px;">🔒</div>
+      <div class="confirmed-title">Document Signed & Link Locked</div>
+      <div class="confirmed-desc">This document has already been electronically verified & sealed. For your privacy and security, this public link is now permanently closed.</div>
       <div class="confirmed-audit">
-        <div id="auditSigner"><strong>Signed By:</strong> -</div>
+        <div id="auditSigner"><strong>Party:</strong> -</div>
         <div id="auditMode"><strong>Mode:</strong> -</div>
-        <div id="auditTimestamp"><strong>Timestamp:</strong> -</div>
-        <div id="auditIp"><strong>Network IP:</strong> -</div>
+        <div id="auditTimestamp"><strong>Signed On:</strong> -</div>
+        <div id="auditIp" style="display:none;"></div>
         <div id="auditMandate" style="display:none;"></div>
-        <div id="auditDocHash"><strong>Document SHA-256:</strong> -</div>
+        <div id="auditDocHash" style="display:none;"></div>
         <div id="auditOtpHash" style="display:none;"></div>
       </div>
-      <button class="btn btn-success" onclick="downloadSignedPdf()">📥 Download Signed PDF Certificate</button>
-      <button id="btnDownloadAuditTrail" class="btn btn-outline" style="display:none;" onclick="downloadAuditTrailPdf()">📋 Download Leegality Audit Trail PDF</button>
+      <div style="margin-top:12px;font-size:12px;color:#0F172A;background:#F1F5F9;border:1px solid #CBD5E1;border-radius:10px;padding:10px;">
+        Need a copy of the signed certificate? Please contact <strong>Aaradhya Mobile Gallery</strong> at <strong>+91 96854 73960</strong> or <strong>aaradhyamobilemds@gmail.com</strong>.
+      </div>
     </div>
 
     <!-- Dealer Self-Fill Form (shown when fill_mode == DEALER_SELF_FILL & status == AWAITING_DEALER) -->
@@ -808,36 +809,37 @@
 
   function setConfirmedState(record, mandate) {
     document.getElementById('statusBadge').className = 'badge badge-confirmed';
-    document.getElementById('statusBadge').innerText = '✔ CONFIRMED & SEALED';
-    document.getElementById('actionArea').style.display = 'none';
-    document.getElementById('esignSection').style.display = 'none';
+    document.getElementById('statusBadge').innerText = '🔒 SIGNED & LOCKED';
 
-    const sName = record.signer_name || record.party_name || record.retailer_name || "-";
-    const sRole = record.signer_role ? ` (${record.signer_role})` : "";
-    document.getElementById('auditSigner').innerHTML = `<strong>Signed By:</strong> ${sName}${sRole}`;
+    // Hide ALL document/KYC/form sections so reopened links expose zero private info
+    ['actionArea', 'esignSection', 'dealerFillSection', 'balanceHero', 'partyMetaGrid', 'dynamicFieldsGrid', 'mandateBanner'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+    const kycEl = document.getElementById('kycChecklistSection');
+    if (kycEl) kycEl.style.display = 'none';
+    const termsEl = document.getElementById('termsScrollBox');
+    if (termsEl) termsEl.style.display = 'none';
+
+    const sName = record.party_name || record.retailer_name || record.signer_name || "-";
+    document.getElementById('auditSigner').innerHTML = `<strong>Party:</strong> ${sName}`;
     document.getElementById('auditMode').innerHTML = `<strong>Auth Mode:</strong> ${record.auth_mode === "LEEGALITY_ESIGN" ? "Aadhaar eSign (Leegality)" : "WhatsApp Cloud API OTP"}`;
 
     if (record.verified_at) {
       const vDate = new Date(record.verified_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
-      document.getElementById('auditTimestamp').innerHTML = `<strong>Timestamp:</strong> ${vDate} IST`;
+      document.getElementById('auditTimestamp').innerHTML = `<strong>Signed On:</strong> ${vDate} IST`;
+    } else {
+      document.getElementById('auditTimestamp').innerHTML = `<strong>Status:</strong> Sealed`;
     }
-    document.getElementById('auditIp').innerHTML = `<strong>Network IP:</strong> ${record.signer_ip || "Unavailable"}`;
+
+    if (record.short_ref) {
+      document.getElementById('refNumber').innerText = `Ref No: ${record.short_ref}`;
+    }
 
     if (mandate?.mandate_ref_no || record.mandate_ref_no) {
       const mEl = document.getElementById('auditMandate');
       mEl.innerHTML = `<strong>Linked Mandate:</strong> ${mandate?.mandate_ref_no || record.mandate_ref_no}`;
       mEl.style.display = 'block';
-    }
-    if (record.document_sha256) {
-      document.getElementById('auditDocHash').innerHTML = `<strong>Document SHA-256:</strong> ${record.document_sha256}`;
-    }
-    if (record.otp_hash_snapshot || record.otp_hash) {
-      const oEl = document.getElementById('auditOtpHash');
-      oEl.innerHTML = `<strong>OTP SHA-256:</strong> ${record.otp_hash_snapshot || record.otp_hash}`;
-      oEl.style.display = 'block';
-    }
-    if (record.audit_trail_pdf_url) {
-      document.getElementById('btnDownloadAuditTrail').style.display = 'flex';
     }
 
     document.getElementById('confirmedSection').style.display = 'block';
