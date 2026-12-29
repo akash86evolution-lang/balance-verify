@@ -1033,7 +1033,7 @@
   function getActiveHybridSchema() {
     const tplKey = currentRecord?.template_key || '';
     const tplSchema = Array.isArray(currentTemplate?.field_schema) ? currentTemplate.field_schema : [];
-    const base = (tplKey === 'ONBOARDING_MANDATE' && tplSchema.length < 15) ? FALLBACK_KYC_SCHEMA : (tplSchema.length > 0 ? tplSchema : FALLBACK_KYC_SCHEMA);
+    const base = (tplKey === 'ONBOARDING_FULL_KYC' && tplSchema.length < 15) ? FALLBACK_KYC_SCHEMA : (tplSchema.length > 0 ? tplSchema : FALLBACK_KYC_SCHEMA);
     const p = currentRecord?.payload_json || {};
     const isPartner = /partner|llp/i.test(String(p.constitution || ''));
     const hasP2 = isPartner || Boolean(String(p.p2_name || '').trim());
