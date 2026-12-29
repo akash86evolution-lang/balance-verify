@@ -1203,6 +1203,27 @@
       const savedGeo = (done && attMap[item.doc_key].geo_lat != null && attMap[item.doc_key].geo_lng != null)
         ? ` • 📍 ${Number(attMap[item.doc_key].geo_lat).toFixed(4)}, ${Number(attMap[item.doc_key].geo_lng).toFixed(4)}${attMap[item.doc_key].geo_accuracy_m ? ` (±${Math.round(Number(attMap[item.doc_key].geo_accuracy_m))}m)` : ''}`
         : '';
+      const isGeoLive = Boolean(item.require_geo || item.doc_key === 'shop_photo' || item.doc_key === 'owner_photo');
+      const camHint = item.camera_hint || 'environment';
+      const camInputId = `kyc_cam_${item.doc_key}`;
+      const fileInputId = `kyc_file_${item.doc_key}`;
+      const controlsHtml = isGeoLive
+        ? `
+            <label for="${camInputId}" style="display:inline-flex;align-items:center;gap:5px;background:#0F172A;color:#FFFFFF;font-size:11px;font-weight:700;padding:7px 12px;border-radius:8px;cursor:pointer;">
+              📷 ${done ? 'Retake Live Photo' : 'Take Live Photo'}
+            </label>
+            <input id="${camInputId}" type="file" accept="image/*" capture="${camHint}" style="display:none;" onchange="handleKycFileSelected(this, '${item.doc_key}')">
+          `
+        : `
+            <label for="${camInputId}" style="display:inline-flex;align-items:center;gap:5px;background:#0F172A;color:#FFFFFF;font-size:11px;font-weight:700;padding:7px 12px;border-radius:8px;cursor:pointer;">
+              📷 Camera
+            </label>
+            <input id="${camInputId}" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleKycFileSelected(this, '${item.doc_key}')">
+            <label for="${fileInputId}" style="display:inline-flex;align-items:center;gap:5px;background:#F1F5F9;color:#0F172A;border:1px solid #CBD5E1;font-size:11px;font-weight:700;padding:7px 12px;border-radius:8px;cursor:pointer;">
+              📁 Upload ${item.accept === 'image' ? 'Photo' : 'PDF / File'}
+            </label>
+            <input id="${fileInputId}" type="file" accept="${acceptAttr}" style="display:none;" onchange="handleKycFileSelected(this, '${item.doc_key}')">
+          `;
       return `
         <div style="background:#FFFFFF;border:1px solid ${done ? '#86EFAC' : '#E2E8F0'};border-radius:10px;padding:10px 12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -1214,7 +1235,7 @@
             <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:12px;background:${badgeColor};">${badgeText}</span>
           </div>
           <div style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <input type="file" accept="${acceptAttr}" ${captureAttr} style="font-size:11px;max-width:100%;" onchange="handleKycFileSelected(this, '${item.doc_key}')">
+            ${controlsHtml}
             ${done ? `<span style="font-size:10px;color:#15803D;font-weight:600;">Saved (${Math.round((attMap[item.doc_key].file_size || 0)/1024)} KB)${savedGeo}</span>` : ''}
           </div>
         </div>
