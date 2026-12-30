@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://qprcpwkbwhsggpofqywj.supabase.co; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Privacy Requests &amp; Consent Withdrawal — Aaradhya Mobile Gallery</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #F1F5F9; color: #0F172A; }
+    .wrap { max-width: 600px; margin: 0 auto; padding: 16px; }
+    .card { background: #fff; border: 1px solid #E2E8F0; border-radius: 14px; padding: 20px; }
+    h1 { margin: 0 0 6px; font-size: 19px; color: #1E3A8A; }
+    label { display: block; font-size: 12px; font-weight: 700; margin-top: 12px; margin-bottom: 4px; color: #334155; }
+    input, select, textarea { width: 100%; padding: 10px 12px; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 15px; }
+    button { width: 100%; padding: 12px; border: 0; border-radius: 10px; font-weight: 700; font-size: 14px; color: #fff; background: #1E40AF; cursor: pointer; margin-top: 12px; }
+    button.success { background: #15803D; }
+    button:disabled { opacity: 0.5; }
+    .alert { padding: 10px 12px; border-radius: 10px; font-size: 13px; margin-top: 12px; }
+    .ok { background: #DCFCE7; color: #166534; }
+    .err { background: #FEE2E2; color: #991B1B; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Privacy Requests / Consent Withdrawal</h1>
+      <p style="font-size:13px;color:#475569;margin:0 0 8px;">Access, correction, erasure, nomination, grievance redressal, or withdraw consent (as easy as giving it). We respond within 90 days.</p>
+
+      <div id="msg" class="alert" style="display:none;" role="alert"></div>
+
+      <label for="mobile">Registered WhatsApp Mobile (10 digits)</label>
+      <input type="tel" id="mobile" maxlength="10" inputmode="numeric" />
+      <button type="button" id="btnOtp">Send WhatsApp OTP</button>
+
+      <div id="formArea" style="display:none;">
+        <label for="otp">6-Digit WhatsApp OTP</label>
+        <input type="tel" id="otp" maxlength="6" inputmode="numeric" />
+        <label for="reqType">Request Type</label>
+        <select id="reqType">
+          <option value="WITHDRAW_CONSENT">Withdraw Consent (Marketing / Future Optional Use)</option>
+          <option value="ACCESS">Access My Data</option>
+          <option value="CORRECTION">Correct My Data</option>
+          <option value="ERASURE">Erase My Data</option>
+          <option value="NOMINATION">Add / Update Nominee</option>
+          <option value="GRIEVANCE">Grievance / Complaint</option>
+        </select>
+        <label for="name">Your Name</label>
+        <input type="text" id="name" />
+        <label for="email">Email (Optional)</label>
+        <input type="email" id="email" />
+        <label for="nominee">Nominee Details (Only for Nomination)</label>
+        <input type="text" id="nominee" placeholder="Name, relation & contact" />
+        <label for="desc">Details / Reason</label>
+        <textarea id="desc" rows="3"></textarea>
+        <button type="button" id="btnSubmit" class="success">Verify OTP &amp; Submit Request</button>
+      </div>
+      <p style="font-size:12px;color:#64748B;margin-top:16px;">Contact: Mr. Manoj Jain • +91 96854 73960 • aaradhyamobilemds@gmail.com</p>
+    </div>
+  </div>
+  <script>
+    const API_URL = "https://qprcpwkbwhsggpofqywj.supabase.co/functions/v1/onboarding-api";
+    const msg = (t, isErr = false) => {
+      const el = document.getElementById("msg");
+      el.className = "alert " + (isErr ? "err" : "ok");
+      el.textContent = t;
+      el.style.display = "block";
+    };
+    document.getElementById("btnOtp").onclick = async () => {
+      const m = document.getElementById("mobile").value.replace(/\D/g, "").slice(-10);
+      if (m.length !== 10) return msg("Enter a valid 10-digit mobile number.", true);
+      const r = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "dpdp_send_otp", mobile: m }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.success) { msg("OTP sent on WhatsApp."); document.getElementById("formArea").style.display = "block"; }
+      else msg(j.message || "Failed to send OTP.", true);
+    };
+    document.getElementById("btnSubmit").onclick = async () => {
+      const m = document.getElementById("mobile").value.replace(/\D/g, "").slice(-10);
+      const r = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "dpdp_submit_request",
+          mobile: m,
+          otp: document.getElementById("otp").value.replace(/\D/g, ""),
+          requestType: document.getElementById("reqType").value,
+          name: document.getElementById("name").value.trim(),
+          email: document.getElementById("email").value.trim(),
+          nomineeDetails: document.getElementById("nominee").value.trim(),
+          description: document.getElementById("desc").value.trim()
+        })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.success) {
+        msg(`Request submitted! Ref: ${j.requestRef}. Response SLA: ${j.dueWithinDays} days. ${j.retentionNote || ""}`);
+        document.getElementById("formArea").style.display = "none";
+      } else msg(j.message || "Failed to submit request.", true);
+    };
+  </script>
+</body>
+</html>
+

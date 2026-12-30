@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://qprcpwkbwhsggpofqywj.supabase.co; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Dealer Onboarding v1.0 — Aaradhya Mobile Gallery</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #F1F5F9; color: #0F172A; line-height: 1.5; }
+    .wrap { max-width: 680px; margin: 0 auto; padding: 14px; }
+    .brand { background: #1E3A8A; color: #fff; padding: 16px 18px; border-radius: 14px; margin-bottom: 12px; }
+    .brand h1 { margin: 0; font-size: 18px; }
+    .brand p { margin: 4px 0 0; font-size: 12px; opacity: 0.9; }
+    .card { background: #fff; border: 1px solid #E2E8F0; border-radius: 14px; padding: 18px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.05); }
+    .steps { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .step-pill { font-size: 11px; padding: 4px 9px; border-radius: 99px; background: #E2E8F0; color: #475569; font-weight: 600; }
+    .step-pill.active { background: #1E40AF; color: #fff; }
+    .step-pill.done { background: #DCFCE7; color: #166534; }
+    .lang-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 16px; border-radius: 10px; border: 1px solid #CBD5E1; background: #fff; color: #0F172A; font-weight: 700; font-size: 14px; cursor: pointer; }
+    .btn-primary { background: #1E40AF; color: #fff; border-color: #1E40AF; width: 100%; }
+    .btn-success { background: #15803D; color: #fff; border-color: #15803D; width: 100%; }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+    .btn-sm { padding: 7px 12px; font-size: 12px; }
+    .btn-active { background: #0F172A; color: #fff; border-color: #0F172A; }
+    .scroll-box { max-height: 280px; overflow-y: auto; white-space: pre-wrap; border: 1.5px solid #94A3B8; border-radius: 10px; padding: 14px; background: #F8FAFC; font-size: 13.5px; }
+    .scroll-box:focus { outline: 3px solid #60A5FA; }
+    .scroll-hint { font-size: 12px; font-weight: 700; color: #B45309; background: #FEF3C7; padding: 7px 10px; border-radius: 8px; margin: 8px 0; }
+    .scroll-hint.ok { color: #166534; background: #DCFCE7; }
+    .check-row { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; font-size: 13.5px; padding: 10px; border: 1px solid #E2E8F0; border-radius: 10px; }
+    .check-row input { width: 20px; height: 20px; margin-top: 2px; flex-shrink: 0; }
+    label.field { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-top: 10px; margin-bottom: 4px; }
+    input[type="text"], input[type="tel"], input[type="email"], select, textarea { width: 100%; padding: 10px 12px; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 15px; background: #fff; }
+    input[readonly] { background: #F1F5F9; color: #475569; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
+    .alert { padding: 10px 12px; border-radius: 10px; font-size: 13px; margin: 10px 0; }
+    .alert-err { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
+    .alert-ok { background: #DCFCE7; color: #166534; border: 1px solid #86EFAC; }
+    .alert-warn { background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; }
+    .preview-box { background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 10px; padding: 12px; font-size: 13px; margin-bottom: 10px; }
+    .footer-links { text-align: center; font-size: 12px; color: #64748B; margin-top: 14px; }
+    .footer-links a { color: #1E40AF; text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">
+      <h1>M/s Aaradhya Mobile Gallery</h1>
+      <p>Authorized Dealer Onboarding &amp; e-Consent (Version 1.0) • Secure Aadhaar e-Sign</p>
+    </div>
+
+    <div id="statusBox" class="alert" style="display:none;" role="alert"></div>
+    <div id="stepPills" class="steps" aria-label="Onboarding steps"></div>
+
+    <div id="loadingCard" class="card">Loading secure onboarding link...</div>
+    <div id="appCard" class="card" style="display:none;"></div>
+
+    <div class="footer-links">
+      <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> &nbsp;•&nbsp;
+      <a href="privacy-request.html" target="_blank" rel="noopener">Privacy Requests / Withdraw Consent</a>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://qprcpwkbwhsggpofqywj.supabase.co/functions/v1/onboarding-api";
+    const token = new URLSearchParams(window.location.search).get("t") || "";
+    const STEP_LABELS = [
+      ["PRIVACY", "1. Privacy"],
+      ["MOBILE_OTP", "2. WhatsApp OTP"],
+      ["FORM", "3. Form"],
+      ["EMAIL_OTP", "4. Email OTP"],
+      ["TERMS", "5. Terms"],
+      ["ESIGN", "6. Aadhaar e-Sign"],
+      ["COMPLETED", "7. Active"]
+    ];
+
+    let state = null;
+    let currentLang = "hi";
+    let scrollStartTime = Date.now();
+    let cooldownTimer = null;
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function showMsg(text, type = "ok") {
+      const el = document.getElementById("statusBox");
+      el.className = "alert " + (type === "err" ? "alert-err" : type === "warn" ? "alert-warn" : "alert-ok");
+      el.textContent = text;
+      el.style.display = "block";
+    }
+
+    function hideMsg() { document.getElementById("statusBox").style.display = "none"; }
+
+    async function api(action, extra = {}) {
+      const resp = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, token, ...extra })
+      });
+      const json = await resp.json().catch(() => ({}));
+      if (!resp.ok || !json.success) {
+        const err = new Error(json.message || "Request failed.");
+        err.status = resp.status;
+        throw err;
+      }
+      return json;
+    }
+
+    function renderPills(currentStep) {
+      const idx = STEP_LABELS.findIndex(([k]) => k === currentStep);
+      const box = document.getElementById("stepPills");
+      box.innerHTML = STEP_LABELS.map(([k, lbl], i) => {
+        const cls = i < idx ? "step-pill done" : i === idx ? "step-pill active" : "step-pill";
+        return `<span class="${cls}">${esc(lbl)}</span>`;
+      }).join("");
+    }
+
+    function wireScrollToAccept(scrollEl, hintEl, checkEl, onReady) {
+      let completed = false;
+      scrollStartTime = Date.now();
+      const checkScroll = () => {
+        const needsNoScroll = scrollEl.scrollHeight <= scrollEl.clientHeight + 6;
+        const atBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 8;
+        if (needsNoScroll || atBottom) {
+          if (!completed) {
+            completed = true;
+            checkEl.disabled = false;
+            hintEl.className = "scroll-hint ok";
+            hintEl.textContent = "आपने पूरा पढ़ लिया है / You have scrolled to the end. Now you may tick the checkbox.";
+            onReady(true);
+          }
+        }
+      };
+      scrollEl.addEventListener("scroll", checkScroll);
+      scrollEl.addEventListener("keyup", checkScroll);
+      window.addEventListener("resize", checkScroll);
+      setTimeout(checkScroll, 80);
+    }
+
+    function startCooldown(btn, label) {
+      let s = 60;
+      clearInterval(cooldownTimer);
+      btn.disabled = true;
+      btn.textContent = `Resend in ${s}s`;
+      cooldownTimer = setInterval(() => {
+        s--;
+        if (s <= 0) { clearInterval(cooldownTimer); btn.disabled = false; btn.textContent = label; }
+        else btn.textContent = `Resend in ${s}s`;
+      }, 1000);
+    }
+
+    function render() {
+      document.getElementById("loadingCard").style.display = "none";
+      const card = document.getElementById("appCard");
+      card.style.display = "block";
+      renderPills(state.step);
+
+      if (state.step === "COMPLETED") {
+        card.innerHTML = `<div style="text-align:center;padding:12px;">
+          <div style="font-size:40px;">🔒</div>
+          <h2 style="margin:6px 0;">Onboarding Completed &amp; Link Locked</h2>
+          <p style="color:#475569;font-size:13.5px;">This onboarding link is permanently closed for security. Signed copies are sent to your verified WhatsApp &amp; email.</p>
+          <p style="font-size:12px;color:#64748B;">Contact: +91 96854 73960 • aaradhyamobilemds@gmail.com</p>
+        </div>`;
+        return;
+      }
+
+      if (state.step === "PRIVACY") return renderPrivacy(card);
+      if (state.step === "MOBILE_OTP") return renderMobileOtp(card);
+      if (state.step === "FORM") return renderForm(card);
+      if (state.step === "EMAIL_OTP") return renderEmailOtp(card);
+      if (state.step === "TERMS") return renderTerms(card);
+      if (state.step === "ESIGN") return renderEsign(card);
+    }
+
+    function renderPrivacy(card) {
+      const legalObj = currentLang === "hi" ? state.legal.privacyHi : state.legal.privacyEn;
+      const bodyText = (legalObj?.body_text || "").replace(/\[privacy request link\]/g, "privacy-request.html");
+      const chkText = state.legal.checkboxPrivacy?.body_text || "";
+      let scrollOk = false;
+
+      card.innerHTML = `
+        <h2 style="margin:0 0 8px;font-size:17px;">Privacy Notice (Version 1.0)</h2>
+        <div class="lang-row" role="group" aria-label="Language switch">
+          <button type="button" id="btnHi" class="btn btn-sm ${currentLang === "hi" ? "btn-active" : ""}">हिंदी</button>
+          <button type="button" id="btnEn" class="btn btn-sm ${currentLang === "en" ? "btn-active" : ""}">English</button>
+        </div>
+        <div id="privScroll" class="scroll-box" tabindex="0" role="region" aria-label="Privacy Notice text" aria-describedby="privHint">${esc(bodyText)}</div>
+        <div id="privHint" class="scroll-hint" role="status">पूरा पढ़ने के लिए नीचे scroll करें / Scroll to the end</div>
+        <label class="check-row">
+          <input type="checkbox" id="privCheck" disabled />
+          <span>${esc(chkText)}</span>
+        </label>
+        <button type="button" id="btnPrivNext" class="btn btn-primary" disabled>Continue →</button>
+      `;
+
+      document.getElementById("btnHi").onclick = () => { currentLang = "hi"; renderPrivacy(card); };
+      document.getElementById("btnEn").onclick = () => { currentLang = "en"; renderPrivacy(card); };
+      const chk = document.getElementById("privCheck");
+      const next = document.getElementById("btnPrivNext");
+      wireScrollToAccept(document.getElementById("privScroll"), document.getElementById("privHint"), chk, (ok) => { scrollOk = ok; });
+      chk.onchange = () => { next.disabled = !(chk.checked && scrollOk); };
+      next.onclick = async () => {
+        next.disabled = true;
+        try {
+          await api("accept_privacy", {
+            language: currentLang,
+            legalVersion: "1.0",
+            textHash: legalObj.text_sha256,
+            privacyAccepted: true,
+            scrollCompleted: scrollOk,
+            scrollMs: Date.now() - scrollStartTime
+          });
+          hideMsg();
+          await refreshState();
+        } catch (e) { showMsg(e.message, "err"); next.disabled = false; }
+      };
+    }
+
+    function renderMobileOtp(card) {
+      const inviteDigits = String(state.readOnly.inviteMobile || "").replace(/\D/g, "").slice(-10);
+      card.innerHTML = `
+        <h2 style="margin:0 0 6px;font-size:17px;">Verify Your Final WhatsApp Mobile</h2>
+        <p style="font-size:13px;color:#475569;margin-top:0;">Admin sent this link to <strong>+91 ${esc(inviteDigits)}</strong>. Keep this number OR enter the WhatsApp number you want registered permanently, then verify via OTP.</p>
+        <label class="field" for="mobInput">WhatsApp Mobile Number (10 digits)</label>
+        <input type="tel" id="mobInput" maxlength="10" inputmode="numeric" value="${esc(inviteDigits)}" />
+        <button type="button" id="btnSendMobOtp" class="btn btn-primary" style="margin-top:10px;">Send WhatsApp OTP</button>
+        <div id="mobOtpArea" style="display:none;margin-top:12px;">
+          <label class="field" for="mobOtp">Enter 6-Digit WhatsApp OTP</label>
+          <input type="tel" id="mobOtp" maxlength="6" inputmode="numeric" autocomplete="one-time-code" />
+          <button type="button" id="btnVerifyMobOtp" class="btn btn-success" style="margin-top:10px;">Verify &amp; Save Mobile →</button>
+        </div>
+      `;
+      const mobEl = document.getElementById("mobInput");
+      const sendBtn = document.getElementById("btnSendMobOtp");
+      const verifyBtn = document.getElementById("btnVerifyMobOtp");
+      sendBtn.onclick = async () => {
+        const m = mobEl.value.replace(/\D/g, "").slice(-10);
+        if (m.length !== 10) return showMsg("Enter a valid 10-digit WhatsApp mobile number.", "err");
+        try {
+          const r = await api("send_mobile_otp", { mobile: m });
+          showMsg(r.message || "OTP sent on WhatsApp.");
+          document.getElementById("mobOtpArea").style.display = "block";
+          startCooldown(sendBtn, "Resend WhatsApp OTP");
+        } catch (e) { showMsg(e.message, "err"); }
+      };
+      verifyBtn.onclick = async () => {
+        verifyBtn.disabled = true;
+        try {
+          const m = mobEl.value.replace(/\D/g, "").slice(-10);
+          const otp = document.getElementById("mobOtp").value.replace(/\D/g, "");
+          const r = await api("verify_mobile_otp", { mobile: m, otp });
+          if (r.mobileChanged) showMsg("New mobile verified! Note: Admin will see a MOBILE CHANGED flag pending Aadhaar e-Sign.", "warn");
+          else showMsg("WhatsApp mobile verified!");
+          await refreshState();
+        } catch (e) { showMsg(e.message, "err"); verifyBtn.disabled = false; }
+      };
+    }
+
+    function renderForm(card) {
+      const p = state.partner;
+      const ro = state.readOnly;
+      const regDigits = String(p.registeredMobile || "").replace(/\D/g, "").slice(-10);
+      card.innerHTML = `
+        <h2 style="margin:0 0 6px;font-size:17px;">Dealer Business Details</h2>
+        ${p.mobileChanged ? `<div class="alert alert-warn">Mobile changed from invite number. This change will be confirmed by your Aadhaar e-Sign.</div>` : ""}
+        <div class="grid2">
+          <div><label class="field">Dealer Code (Read-only)</label><input type="text" value="${esc(ro.dealerCode)}" readonly /></div>
+          <div><label class="field">VIVO DMS Code (Read-only)</label><input type="text" value="${esc(ro.vivoDmsCode)}" readonly /></div>
+        </div>
+        <label class="field">Verified WhatsApp Mobile (Read-only)</label>
+        <input type="text" value="+91 ${esc(regDigits)}" readonly />
+        <label class="field" for="shopName">Shop / Trade Name *</label>
+        <input type="text" id="shopName" value="${esc(p.shopName)}" required />
+        <div class="grid2">
+          <div>
+            <label class="field" for="sigName">Authorised Signatory Name (as per Aadhaar) *</label>
+            <input type="text" id="sigName" value="${esc(p.signatoryName)}" required />
+          </div>
+          <div>
+            <label class="field" for="sigRole">Role / Designation *</label>
+            <select id="sigRole">
+              ${["Proprietor", "Partner", "Authorised Signatory"].map((r) => `<option value="${r}" ${p.signatoryRole === r ? "selected" : ""}>${r}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <div class="grid2">
+          <div>
+            <label class="field" for="panInput">PAN * ${p.panMasked ? `(Saved: ${esc(p.panMasked)})` : ""}</label>
+            <input type="text" id="panInput" maxlength="10" placeholder="ABCDE1234F" style="text-transform:uppercase;" />
+          </div>
+          <div>
+            <label class="field" for="gstinInput">GSTIN (Optional)</label>
+            <input type="text" id="gstinInput" maxlength="15" value="${esc(p.gstin)}" placeholder="23ABCDE1234F1Z5" style="text-transform:uppercase;" />
+          </div>
+        </div>
+        <label class="field" for="shopAddr">Shop Address *</label>
+        <textarea id="shopAddr" rows="2" required>${esc(p.shopAddress)}</textarea>
+        <label class="field" for="emailInput">Email ID * (Editing email requires re-verification)</label>
+        <input type="email" id="emailInput" value="${esc(p.email)}" required />
+        <p style="font-size:11.5px;color:#64748B;">We never ask for or store your Aadhaar card copy or full Aadhaar number.</p>
+        <button type="button" id="btnSaveForm" class="btn btn-primary" style="margin-top:8px;">Save &amp; Verify Email →</button>
+      `;
+      const btn = document.getElementById("btnSaveForm");
+      btn.onclick = async () => {
+        btn.disabled = true;
+        try {
+          await api("save_form", {
+            shopName: document.getElementById("shopName").value.trim(),
+            signatoryName: document.getElementById("sigName").value.trim(),
+            signatoryRole: document.getElementById("sigRole").value,
+            pan: document.getElementById("panInput").value.trim().toUpperCase(),
+            gstin: document.getElementById("gstinInput").value.trim().toUpperCase(),
+            shopAddress: document.getElementById("shopAddr").value.trim(),
+            email: document.getElementById("emailInput").value.trim().toLowerCase()
+          });
+          showMsg("Details saved. Now verify your email address.");
+          await refreshState();
+        } catch (e) { showMsg(e.message, "err"); btn.disabled = false; }
+      };
+    }
+
+    function renderEmailOtp(card) {
+      card.innerHTML = `
+        <h2 style="margin:0 0 6px;font-size:17px;">Verify Your Email Address</h2>
+        <p style="font-size:13px;color:#475569;margin-top:0;">Verification code will be sent to <strong>${esc(state.partner.email)}</strong>. Cannot continue until verified.</p>
+        <button type="button" id="btnSendEmailOtp" class="btn btn-primary">Send Email Verification Code</button>
+        <div id="emailOtpArea" style="display:none;margin-top:12px;">
+          <label class="field" for="emailOtp">Enter 6-Digit Email Code</label>
+          <input type="tel" id="emailOtp" maxlength="6" inputmode="numeric" />
+          <button type="button" id="btnVerifyEmailOtp" class="btn btn-success" style="margin-top:10px;">Verify Email &amp; Preview Terms →</button>
+        </div>
+        <button type="button" id="btnEditFormBack" class="btn btn-sm" style="margin-top:12px;">← Edit Email / Details</button>
+      `;
+      const sendBtn = document.getElementById("btnSendEmailOtp");
+      sendBtn.onclick = async () => {
+        try {
+          const r = await api("send_email_otp");
+          showMsg(r.message || "Code sent.");
+          document.getElementById("emailOtpArea").style.display = "block";
+          startCooldown(sendBtn, "Resend Email Code");
+        } catch (e) { showMsg(e.message, "err"); }
+      };
+      document.getElementById("btnVerifyEmailOtp").onclick = async () => {
+        try {
+          const otp = document.getElementById("emailOtp").value.replace(/\D/g, "");
+          await api("verify_email_otp", { otp });
+          showMsg("Email verified!");
+          await refreshState();
+        } catch (e) { showMsg(e.message, "err"); }
+      };
+      document.getElementById("btnEditFormBack").onclick = () => renderForm(card);
+    }
+
+    function renderTerms(card) {
+      const p = state.partner;
+      const ro = state.readOnly;
+      const termsObj = state.legal.termsEn;
+      let scrollOk = false;
+
+      card.innerHTML = `
+        <h2 style="margin:0 0 8px;font-size:17px;">Full Document Preview &amp; Terms (v1.0)</h2>
+        <div class="preview-box">
+          <strong>Dealer:</strong> ${esc(ro.dealerCode)} / ${esc(ro.vivoDmsCode)} (${esc(ro.constitution)})<br/>
+          <strong>Shop:</strong> ${esc(p.shopName)}<br/>
+          <strong>Signatory:</strong> ${esc(p.signatoryName)} (${esc(p.signatoryRole)})<br/>
+          <strong>PAN (Masked):</strong> ${esc(p.panMasked)} &nbsp;|&nbsp; <strong>GSTIN:</strong> ${esc(p.gstin || "Unregistered")}<br/>
+          <strong>Address:</strong> ${esc(p.shopAddress)}<br/>
+          <strong>Verified WhatsApp:</strong> +91 ${esc(String(p.registeredMobile || "").slice(-10))} ${p.mobileChanged ? "<strong>(CHANGED)</strong>" : ""}<br/>
+          <strong>Verified Email:</strong> ${esc(p.email)}
+        </div>
+        <div id="termsScroll" class="scroll-box" tabindex="0" role="region" aria-label="Terms and Conditions" aria-describedby="termsHint">${esc(termsObj?.body_text || "")}</div>
+        <div id="termsHint" class="scroll-hint" role="status">पूरा पढ़ने के लिए नीचे scroll करें / Scroll to the end</div>
+        <label class="check-row">
+          <input type="checkbox" id="termsCheck" disabled />
+          <span>${esc(state.legal.checkboxTerms?.body_text || "")}</span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="mktCheck" />
+          <span>${esc(state.legal.checkboxMarketing?.body_text || "")} <em>(Optional)</em></span>
+        </label>
+        <button type="button" id="btnSubmitEsign" class="btn btn-success" disabled>Generate PDF &amp; Proceed to Aadhaar e-Sign →</button>
+      `;
+      const chk = document.getElementById("termsCheck");
+      const btn = document.getElementById("btnSubmitEsign");
+      wireScrollToAccept(document.getElementById("termsScroll"), document.getElementById("termsHint"), chk, (ok) => { scrollOk = ok; });
+      chk.onchange = () => { btn.disabled = !(chk.checked && scrollOk); };
+      btn.onclick = async () => {
+        btn.disabled = true;
+        btn.textContent = "Generating PDF & Sending to Leegality...";
+        try {
+          await api("accept_terms_and_submit", {
+            legalVersion: "1.0",
+            textHash: termsObj.text_sha256,
+            termsAccepted: true,
+            scrollCompleted: scrollOk,
+            scrollMs: Date.now() - scrollStartTime,
+            marketingOptIn: document.getElementById("mktCheck").checked
+          });
+          showMsg("PDF generated & sent to Leegality for Aadhaar OTP e-Sign!");
+          await refreshState();
+        } catch (e) { showMsg(e.message, "err"); btn.disabled = false; btn.textContent = "Generate PDF & Proceed to Aadhaar e-Sign →"; }
+      };
+    }
+
+    function renderEsign(card) {
+      const signUrl = state.partner.providerSignUrl || "";
+      card.innerHTML = `
+        <h2 style="margin:0 0 8px;font-size:17px;">Final Step: Aadhaar OTP e-Sign</h2>
+        <p style="font-size:13.5px;color:#475569;">Your onboarding PDF has been created and submitted to <strong>Leegality</strong>. Complete Aadhaar OTP e-Sign using the button below.</p>
+        ${signUrl ? `<a href="${esc(signUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-success" style="text-decoration:none;">Open Leegality Aadhaar e-Sign →</a>` : `<div class="alert alert-warn">Signing URL unavailable. Please contact +91 96854 73960.</div>`}
+        <p style="font-size:12px;color:#64748B;margin-top:12px;">After signing, your account becomes Active once all required partner signatures complete. Signed copies will be sent to your verified WhatsApp &amp; email.</p>
+      `;
+    }
+
+    async function refreshState() {
+      const data = await api("get_state");
+      state = data;
+      render();
+    }
+
+    (async () => {
+      if (!token) {
+        document.getElementById("loadingCard").textContent = "Missing onboarding token. Please open the link sent on WhatsApp.";
+        return;
+      }
+      try {
+        await refreshState();
+      } catch (e) {
+        document.getElementById("loadingCard").innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`;
+      }
+    })();
+  </script>
+</body>
+</html>
+
