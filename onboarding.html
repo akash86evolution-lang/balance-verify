@@ -265,9 +265,10 @@
       const p = state.partner;
       const ro = state.readOnly;
       const regDigits = String(p.registeredMobile || "").replace(/\D/g, "").slice(-10);
+      const sigLocked = Boolean(ro.signatoryNameLocked);
       card.innerHTML = `
         <h2 style="margin:0 0 6px;font-size:17px;">Dealer Business Details</h2>
-        ${p.mobileChanged ? `<div class="alert alert-warn">Mobile changed from invite number. This change will be confirmed by your Aadhaar e-Sign.</div>` : ""}
+        ${p.mobileChanged ? `<div class="alert alert-warn">Mobile changed from invite number. An alert was sent to the original number. Status will remain <strong>Pending Admin Approval</strong> after e-Sign.</div>` : ""}
         <div class="grid2">
           <div><label class="field">Dealer Code (Read-only)</label><input type="text" value="${esc(ro.dealerCode)}" readonly /></div>
           <div><label class="field">VIVO DMS Code (Read-only)</label><input type="text" value="${esc(ro.vivoDmsCode)}" readonly /></div>
@@ -278,8 +279,8 @@
         <input type="text" id="shopName" value="${esc(p.shopName)}" required />
         <div class="grid2">
           <div>
-            <label class="field" for="sigName">Authorised Signatory Name (as per Aadhaar) *</label>
-            <input type="text" id="sigName" value="${esc(p.signatoryName)}" required />
+            <label class="field" for="sigName">Authorised Signatory Name (as per Aadhaar) ${sigLocked ? "(Locked)" : "*"}</label>
+            <input type="text" id="sigName" value="${esc(sigLocked ? ro.signatoryName : p.signatoryName)}" ${sigLocked ? "readonly" : "required"} />
           </div>
           <div>
             <label class="field" for="sigRole">Role / Designation *</label>
@@ -294,12 +295,12 @@
             <input type="text" id="panInput" maxlength="10" placeholder="ABCDE1234F" style="text-transform:uppercase;" />
           </div>
           <div>
-            <label class="field" for="gstinInput">GSTIN (Optional)</label>
+            <label class="field" for="gstinInput">GSTIN (Optional — chars 3-12 must match PAN)</label>
             <input type="text" id="gstinInput" maxlength="15" value="${esc(p.gstin)}" placeholder="23ABCDE1234F1Z5" style="text-transform:uppercase;" />
           </div>
         </div>
-        <label class="field" for="shopAddr">Shop Address *</label>
-        <textarea id="shopAddr" rows="2" required>${esc(p.shopAddress)}</textarea>
+        <label class="field" for="shopAddr">Shop Address (must include 6-digit PIN code) *</label>
+        <textarea id="shopAddr" rows="2" placeholder="Shop No, Street, City, State - 458001" required>${esc(p.shopAddress)}</textarea>
         <label class="field" for="emailInput">Email ID * (Editing email requires re-verification)</label>
         <input type="email" id="emailInput" value="${esc(p.email)}" required />
         <p style="font-size:11.5px;color:#64748B;">We never ask for or store your Aadhaar card copy or full Aadhaar number.</p>
@@ -307,15 +308,20 @@
       `;
       const btn = document.getElementById("btnSaveForm");
       btn.onclick = async () => {
+        const addr = document.getElementById("shopAddr").value.trim();
+        const pan = document.getElementById("panInput").value.trim().toUpperCase();
+        const gstin = document.getElementById("gstinInput").value.trim().toUpperCase();
+        if (!/\b[1-9][0-9]{5}\b/.test(addr)) return showMsg("Shop address must include a valid 6-digit PIN code.", "err");
+        if (pan && gstin && gstin.length === 15 && gstin.slice(2, 12) !== pan) return showMsg("GSTIN characters 3-12 must match PAN.", "err");
         btn.disabled = true;
         try {
           await api("save_form", {
             shopName: document.getElementById("shopName").value.trim(),
             signatoryName: document.getElementById("sigName").value.trim(),
             signatoryRole: document.getElementById("sigRole").value,
-            pan: document.getElementById("panInput").value.trim().toUpperCase(),
-            gstin: document.getElementById("gstinInput").value.trim().toUpperCase(),
-            shopAddress: document.getElementById("shopAddr").value.trim(),
+            pan,
+            gstin,
+            shopAddress: addr,
             email: document.getElementById("emailInput").value.trim().toLowerCase()
           });
           showMsg("Details saved. Now verify your email address.");
