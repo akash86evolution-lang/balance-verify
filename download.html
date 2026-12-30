@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://qprcpwkbwhsggpofqywj.supabase.co; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Secure One-Time Document Download — Aaradhya Mobile Gallery</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #F1F5F9; color: #0F172A; }
+    .wrap { max-width: 540px; margin: 0 auto; padding: 18px 16px; }
+    .header { background: #1E3A8A; color: #fff; border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
+    .header h1 { margin: 0; font-size: 19px; }
+    .header p { margin: 4px 0 0; font-size: 12px; opacity: 0.9; }
+    .card { background: #fff; border: 1px solid #E2E8F0; border-radius: 14px; padding: 20px; }
+    .meta { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 12px; font-size: 13px; line-height: 1.55; margin: 12px 0; word-break: break-word; }
+    .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: #DBEAFE; color: #1E40AF; margin-bottom: 8px; }
+    label { display: block; font-size: 12px; font-weight: 700; margin-top: 12px; margin-bottom: 5px; color: #334155; }
+    input { width: 100%; padding: 11px 12px; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 18px; letter-spacing: 3px; text-align: center; }
+    button { width: 100%; padding: 13px; border: 0; border-radius: 10px; font-weight: 700; font-size: 14px; color: #fff; background: #1E40AF; cursor: pointer; margin-top: 12px; }
+    button.success { background: #15803D; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .alert { padding: 11px 12px; border-radius: 10px; font-size: 13px; margin-bottom: 12px; }
+    .ok { background: #DCFCE7; color: #166534; }
+    .err { background: #FEE2E2; color: #991B1B; }
+    .warn { background: #FEF3C7; color: #92400E; }
+    .foot { font-size: 11.5px; color: #64748B; margin-top: 16px; text-align: center; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <h1>M/s Aaradhya Mobile Gallery</h1>
+      <p>One-Time Secure Signed Copy Download • OTP Verified</p>
+    </div>
+
+    <div class="card">
+      <div id="alert" class="alert" style="display:none;" role="alert"></div>
+      <div id="content"><p style="font-size:13px;color:#475569;margin:0;">Checking secure link...</p></div>
+    </div>
+
+    <div class="foot">
+      This link works <strong>only once</strong> with WhatsApp OTP verification and auto-expires in <strong>24 hours</strong>.<br/>
+      Contact: Mr. Manoj Jain • +91 96854 73960 / +91 88719 00977 • aaradhyamobilemds@gmail.com
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://qprcpwkbwhsggpofqywj.supabase.co/functions/v1/onboarding-api";
+    const token = (new URLSearchParams(location.search).get("t") || "").trim();
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    const showAlert = (txt, kind = "ok") => {
+      const el = document.getElementById("alert");
+      el.className = "alert " + kind;
+      el.textContent = txt;
+      el.style.display = "block";
+    };
+
+    const callApi = async (payload) => {
+      const r = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const j = await r.json().catch(() => ({}));
+      return { ok: r.ok && j.success, status: r.status, data: j };
+    };
+
+    function formatIst(iso) {
+      if (!iso) return "-";
+      try {
+        return new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true }) + " IST";
+      } catch (_e) { return iso; }
+    }
+
+    function downloadBase64Pdf(b64, filename) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const blob = new Blob([bytes], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename || "Signed_Dealer_Onboarding.pdf";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+
+    function renderLocked(title, body) {
+      document.getElementById("content").innerHTML = `
+        <span class="badge" style="background:#FEE2E2;color:#991B1B;">LINK UNAVAILABLE</span>
+        <h2 style="margin:4px 0 8px;font-size:17px;">${esc(title)}</h2>
+        <p style="font-size:13px;color:#475569;margin:0;line-height:1.5;">${esc(body)}</p>`;
+    }
+
+    async function init() {
+      if (!token || token.length < 32) {
+        return renderLocked("Invalid Link", "This download link is incomplete or invalid.");
+      }
+      const res = await callApi({ action: "dl_get_info", token });
+      if (!res.ok) {
+        return renderLocked("Link Locked or Expired", res.data.message || "This link is no longer valid.");
+      }
+      const info = res.data;
+      document.getElementById("content").innerHTML = `
+        <span class="badge">ONE-TIME SECURE LINK • 24H VALIDITY</span>
+        <h2 style="margin:4px 0 6px;font-size:17px;">Download Your Signed Copy</h2>
+        <div class="meta">
+          <strong>Shop:</strong> ${esc(info.shopName || "Dealer")}<br/>
+          <strong>OTP Mobile:</strong> ${esc(info.maskedMobile)}<br/>
+          <strong>Valid Until:</strong> ${esc(formatIst(info.expiresAt))}<br/>
+          <strong>SHA-256:</strong> <span style="font-family:monospace;font-size:11px;">${esc(info.documentSha256 || "-")}</span>
+        </div>
+        <div class="alert warn" style="margin:10px 0;">For security, this link can be downloaded <strong>only once</strong> after WhatsApp OTP verification. Once downloaded, the link locks permanently.</div>
+        <button id="btnSend" type="button">Send 6-Digit WhatsApp OTP</button>
+        <div id="otpBox" style="display:none;">
+          <label for="otpInput">Enter 6-Digit WhatsApp OTP</label>
+          <input id="otpInput" type="tel" maxlength="6" inputmode="numeric" placeholder="••••••" autocomplete="one-time-code" />
+          <button id="btnVerify" type="button" class="success">Verify OTP &amp; Download PDF (One-Time)</button>
+        </div>`;
+
+      document.getElementById("btnSend").onclick = async () => {
+        const b = document.getElementById("btnSend");
+        b.disabled = true; b.textContent = "Sending OTP...";
+        const r = await callApi({ action: "dl_send_otp", token });
+        if (r.ok) {
+          showAlert("6-digit OTP sent to your registered WhatsApp number (" + info.maskedMobile + ").", "ok");
+          document.getElementById("otpBox").style.display = "block";
+          b.textContent = "Resend OTP (after 60s)";
+          setTimeout(() => { b.disabled = false; }, 60000);
+        } else {
+          showAlert(r.data.message || "Could not send OTP.", "err");
+          b.disabled = false; b.textContent = "Send 6-Digit WhatsApp OTP";
+        }
+      };
+
+      document.getElementById("btnVerify").onclick = async () => {
+        const otp = document.getElementById("otpInput").value.replace(/\D/g, "");
+        if (otp.length !== 6) return showAlert("Please enter the 6-digit OTP.", "err");
+        const b = document.getElementById("btnVerify");
+        b.disabled = true; b.textContent = "Verifying & Downloading...";
+        const r = await callApi({ action: "dl_verify_and_download", token, otp });
+        if (r.ok && r.data.pdfBase64) {
+          downloadBase64Pdf(r.data.pdfBase64, r.data.fileName);
+          showAlert("Verified! Your signed PDF download has started.", "ok");
+          document.getElementById("content").innerHTML = `
+            <span class="badge" style="background:#DCFCE7;color:#166534;">DOWNLOAD COMPLETE • LINK LOCKED</span>
+            <h2 style="margin:4px 0 8px;font-size:17px;">Your Signed Copy Has Been Downloaded</h2>
+            <p style="font-size:13px;color:#475569;margin:0;line-height:1.55;">
+              For your privacy and security, this one-time download link is now <strong>permanently locked</strong> and cannot be reused even if forwarded.<br/><br/>
+              If you ever need another copy, please contact M/s Aaradhya Mobile Gallery.
+            </p>
+            <button type="button" id="btnSaveAgain" class="success">Save File Again (This Tab Only)</button>`;
+          document.getElementById("btnSaveAgain").onclick = () => downloadBase64Pdf(r.data.pdfBase64, r.data.fileName);
+        } else {
+          showAlert(r.data.message || "OTP verification failed.", "err");
+          if (r.status === 410) {
+            renderLocked("Link Already Used or Expired", r.data.message || "This link is no longer valid.");
+          } else {
+            b.disabled = false; b.textContent = "Verify OTP & Download PDF (One-Time)";
+          }
+        }
+      };
+    }
+    init();
+  </script>
+</body>
+</html>
+
