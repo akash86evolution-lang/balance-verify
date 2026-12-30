@@ -179,12 +179,12 @@
 
     function renderPrivacy(card) {
       const legalObj = currentLang === "hi" ? state.legal.privacyHi : state.legal.privacyEn;
-      const bodyText = (legalObj?.body_text || "").replace(/\[privacy request link\]/g, "privacy-request.html");
+      const bodyText = legalObj?.body_text || "";
       const chkText = state.legal.checkboxPrivacy?.body_text || "";
       let scrollOk = false;
 
       card.innerHTML = `
-        <h2 style="margin:0 0 8px;font-size:17px;">Privacy Notice (Version 1.0)</h2>
+        <h2 style="margin:0 0 8px;font-size:17px;">Privacy Notice (Version ${esc(state.legalVersion)})</h2>
         <div class="lang-row" role="group" aria-label="Language switch">
           <button type="button" id="btnHi" class="btn btn-sm ${currentLang === "hi" ? "btn-active" : ""}">हिंदी</button>
           <button type="button" id="btnEn" class="btn btn-sm ${currentLang === "en" ? "btn-active" : ""}">English</button>
@@ -209,7 +209,7 @@
         try {
           await api("accept_privacy", {
             language: currentLang,
-            legalVersion: "1.0",
+            legalVersion: state.legalVersion,
             textHash: legalObj.text_sha256,
             privacyAccepted: true,
             scrollCompleted: scrollOk,
@@ -400,7 +400,7 @@
         btn.textContent = "Generating PDF & Sending to Leegality...";
         try {
           await api("accept_terms_and_submit", {
-            legalVersion: "1.0",
+            legalVersion: state.legalVersion,
             textHash: termsObj.text_sha256,
             termsAccepted: true,
             scrollCompleted: scrollOk,
